@@ -10,7 +10,7 @@ export const ESCOLA = {
     ["Rua: Alameda Ana Elisa, 133, Quadra 2, Cidade 2000 - Fortaleza-CE"],
     ["WhatsApp: (85) 9 9292-5662"],
     ["E-mail: institutotianeuma@gmail.com"],
-    ["INEP: 23075112", "CNPJ: 05.813.399.0001-43"],
+    ["INEP: 23075112", "CNPJ: 05.813.399/0001-43"],
     ["Site: www.escolatianeuma.com.br"],
   ],
   diretor: "Vicente Herbet Fernandes Evangelista",

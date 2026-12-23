@@ -12,6 +12,7 @@ it("a ficha do aluno usa o cabeçalho atual da escola", async () => {
   });
   expect(pdf).toContain("INSTITUTO INFANTIL TIA NEUMA");
   expect(pdf).toContain("WhatsApp");
+  expect(pdf).toContain("CNPJ: 05.813.399/0001-43");
   expect(pdf).not.toContain("3212.1112");
   expect(pdf).not.toContain("Ensino Fundamental I");
 });
