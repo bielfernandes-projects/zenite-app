@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
 import { generateModelDocx, RECOGNIZED_FIELDS } from "@/lib/docxModel";
-import { alunosApi, matriculasApi } from "@/lib/api";
+import { alunosApi, matriculasApi, type Aluno } from "@/lib/api";
 import { toast } from "sonner";
 import { GRADES, SHIFTS } from "@/lib/constants";
 
@@ -38,8 +38,9 @@ interface ImportResult {
 
 export default function ImportStudents() {
   const [students, setStudents] = useState<ParsedStudent[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [importing, setImporting] = useState(false);
+  const [parseErrors, setParseErrors] = useState<string[]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = useCallback(async (files: FileList | null) => {
