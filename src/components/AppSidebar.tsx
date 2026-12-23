@@ -1,4 +1,5 @@
-import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog } from "lucide-react";
+import { useState } from "react";
+import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog, LucideIcon } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,30 +15,71 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-const items = [
+interface NavItem {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+}
+
+const items: NavItem[] = [
   { title: "Início", url: "/", icon: Home },
   { title: "Alunos", url: "/alunos", icon: Users },
   { title: "Importar", url: "/importar", icon: Upload },
   { title: "Documentos", url: "/documentos", icon: FileText },
 ];
 
-const financeiroItems = [
+const financeiroItems: NavItem[] = [
   { title: "Vendas", url: "/financeiro/vendas", icon: ShoppingCart },
   { title: "Produtos", url: "/financeiro/produtos", icon: Package },
 ];
 
-export function AppSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
-  const location = useLocation();
-  const { signOut, role } = useAuth();
+const adminItems: NavItem[] = [{ title: "Usuários", url: "/admin/usuarios", icon: UserCog }];
 
-  const adminItems = role === "admin"
-    ? [{ title: "Usuários", url: "/admin/usuarios", icon: UserCog }]
-    : [];
+// Recolhido, o texto some mas continua ocupando a altura: os ícones não saem do lugar.
+const fadeText = "whitespace-nowrap transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0";
+
+function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
+  const { pathname } = useLocation();
+
+  return (
+    <SidebarGroup>
+      {label && (
+        <p className={`px-2 py-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 ${fadeText}`}>
+          {label}
+        </p>
+      )}
+      <SidebarGroupContent>
+        <SidebarMenu className="space-y-1">
+          {items.map((item) => (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton
+                asChild
+                isActive={item.url === "/" ? pathname === "/" : pathname.startsWith(item.url)}
+              >
+                <NavLink
+                  to={item.url}
+                  end={item.url === "/"}
+                  className="hover:bg-sidebar-accent/80 rounded-lg"
+                  activeClassName="bg-sidebar-accent text-sidebar-primary-foreground font-medium shadow-md"
+                >
+                  <item.icon />
+                  <span className={fadeText}>{item.title}</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
+export function AppSidebar() {
+  const { setOpen } = useSidebar();
+  const { signOut, role } = useAuth();
+  const [hovered, setHovered] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
@@ -45,132 +87,52 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0 shadow-xl">
-      <SidebarContent className="py-4 flex flex-col justify-center">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className={collapsed ? "space-y-2" : "space-y-1 px-3"}>
-              {items.map((item) => {
-                const isActive = item.url === "/"
-                  ? location.pathname === "/"
-                  : location.pathname.startsWith(item.url);
-                
-                return (
-                  <SidebarMenuItem key={item.title} className={collapsed ? "flex justify-center" : ""}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={collapsed ? item.title : undefined}
-                    >
-                      <NavLink
-                        to={item.url}
-                        end={item.url === "/"}
-                        className={`hover:bg-sidebar-accent/80 rounded-lg ${collapsed ? "w-full flex items-center justify-center px-2" : ""}`}
-                        activeClassName="bg-sidebar-accent text-sidebar-primary-foreground font-medium shadow-md"
-                      >
-                        <item.icon className={`h-4 w-4 ${collapsed ? "mx-auto" : ""}`} />
-                        {!collapsed && <span>{item.title}</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
+    <Sidebar
+      collapsible="icon"
+      overlay
+      className="z-20 border-r-0 shadow-xl"
+      // Só mouse: no toque, abrir aqui consumiria o primeiro toque no link.
+      // "Move", e não "Enter": abre também se o mouse já estava em cima ao carregar a página.
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || hovered) return;
+        setHovered(true);
+        setOpen(true);
+      }}
+      onPointerLeave={() => {
+        setHovered(false);
+        setOpen(false);
+      }}
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) setOpen(true);
+      }}
+      onBlur={(e) => {
+        if (!hovered && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <SidebarContent className="py-4 flex flex-col justify-center overflow-x-hidden">
+        <NavGroup items={items} />
         <SidebarSeparator className="mx-4" />
-
-        <SidebarGroup>
-          {!collapsed && (
-            <SidebarGroupContent>
-              <div className="px-6 py-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                  Financeiro
-                </p>
-              </div>
-            </SidebarGroupContent>
-          )}
-          <SidebarGroupContent>
-            <SidebarMenu className={collapsed ? "space-y-2" : "space-y-1 px-3"}>
-              {financeiroItems.map((item) => {
-                const isActive = location.pathname.startsWith(item.url);
-
-                return (
-                  <SidebarMenuItem key={item.title} className={collapsed ? "flex justify-center" : ""}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={collapsed ? item.title : undefined}
-                    >
-                      <NavLink
-                        to={item.url}
-                        className={`hover:bg-sidebar-accent/80 rounded-lg ${collapsed ? "w-full flex items-center justify-center px-2" : ""}`}
-                        activeClassName="bg-sidebar-accent text-sidebar-primary-foreground font-medium shadow-md"
-                      >
-                        <item.icon className={`h-4 w-4 ${collapsed ? "mx-auto" : ""}`} />
-                        {!collapsed && <span>{item.title}</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {adminItems.length > 0 && (
+        <NavGroup label="Financeiro" items={financeiroItems} />
+        {role === "admin" && (
           <>
             <SidebarSeparator className="mx-4" />
-            <SidebarGroup>
-              {!collapsed && (
-                <SidebarGroupContent>
-                  <div className="px-6 py-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                      Administração
-                    </p>
-                  </div>
-                </SidebarGroupContent>
-              )}
-              <SidebarGroupContent>
-                <SidebarMenu className={collapsed ? "space-y-2" : "space-y-1 px-3"}>
-                  {adminItems.map((item) => {
-                    const isActive = location.pathname.startsWith(item.url);
-                    return (
-                      <SidebarMenuItem key={item.title} className={collapsed ? "flex justify-center" : ""}>
-                        <SidebarMenuButton asChild isActive={isActive} tooltip={collapsed ? item.title : undefined}>
-                          <NavLink
-                            to={item.url}
-                            className={`hover:bg-sidebar-accent/80 rounded-lg ${collapsed ? "w-full flex items-center justify-center px-2" : ""}`}
-                            activeClassName="bg-sidebar-accent text-sidebar-primary-foreground font-medium shadow-md"
-                          >
-                            <item.icon className={`h-4 w-4 ${collapsed ? "mx-auto" : ""}`} />
-                            {!collapsed && <span>{item.title}</span>}
-                          </NavLink>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            <NavGroup label="Administração" items={adminItems} />
           </>
         )}
       </SidebarContent>
-      <SidebarFooter className={`${collapsed ? "p-2" : "p-4"} border-t border-white/10`}>
-        <Button
-          variant="ghost"
-          className={`w-full ${collapsed ? "justify-center" : "justify-start"} text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent`}
-          onClick={handleLogout}
-        >
-          <LogOut className="h-4 w-4" />
-          {!collapsed && <span className="ml-2">Sair</span>}
-        </Button>
-        {!collapsed && (
-          <div className="text-xs text-sidebar-foreground/60 text-center mt-2">
-            v1.0.0
-          </div>
-        )}
+      <SidebarFooter className="border-t border-white/10 overflow-hidden">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="rounded-lg text-sidebar-foreground/80 hover:text-white"
+              onClick={handleLogout}
+            >
+              <LogOut />
+              <span className={fadeText}>Sair</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <div className={`text-xs text-sidebar-foreground/60 text-center ${fadeText}`}>v1.0.0</div>
       </SidebarFooter>
     </Sidebar>
   );

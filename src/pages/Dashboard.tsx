@@ -24,7 +24,7 @@ export default function Dashboard() {
     refetchOnMount: "always",
   });
 
-  const { data: matriculas = [] } = useQuery({
+  const { data: matriculas } = useQuery({
     queryKey: ["matriculas", "all"],
     queryFn: () => matriculasApi.listAll(),
     refetchOnMount: "always",
@@ -38,7 +38,7 @@ export default function Dashboard() {
 
   const enrollmentByYear = useMemo(() => {
     const data = YEAR_RANGE.map((year) => ({ name: year, total: 0 }));
-    (matriculas as Matricula[]).forEach((m) => {
+    ((matriculas ?? []) as Matricula[]).forEach((m) => {
       if (m.status !== "Ativo" && m.status !== "Concluído") return;
       const yearStr = m.ano_letivo?.toString();
       if (yearStr && YEAR_RANGE.includes(yearStr)) {
@@ -66,8 +66,8 @@ export default function Dashboard() {
       .filter((g) => g.count > 0);
   }, [generoRows, seriesOrder]);
 
-  const totalEnrollments = enrollmentByYear.reduce((sum, m) => sum + m.total, 0);
-  const avgEnrollments = Math.round(totalEnrollments / enrollmentByYear.length);
+  // Todas as matrículas do ano, inclusive de quem saiu durante ele.
+  const yearEnrollments = matriculas?.filter((m) => m.ano_letivo === CURRENT_YEAR).length ?? "—";
 
   const activeTrend = useMemo(() => {
     const current = enrollmentByYear[enrollmentByYear.length - 1]?.total ?? 0;
@@ -126,7 +126,7 @@ export default function Dashboard() {
       <div className="space-y-2 animate-slide-up">
         <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
         <p className="text-muted-foreground">
-          Visão geral do sistema de gestão escolar
+          Visão geral do ano letivo de {CURRENT_YEAR}
         </p>
       </div>
 
@@ -160,7 +160,7 @@ export default function Dashboard() {
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              de {activeStudents} matriculados
+              de {yearEnrollments} matriculados em {CURRENT_YEAR}
             </p>
           </CardContent>
         </Card>
@@ -169,7 +169,7 @@ export default function Dashboard() {
         <Card className="stat-card border-none shadow-lg hover:shadow-xl transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.1s' }}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Matrículas (Ano)
+              Matrículas em {CURRENT_YEAR}
             </CardTitle>
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-md">
               <GraduationCap className="h-5 w-5 text-primary-foreground" />
@@ -177,7 +177,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="flex items-baseline gap-2">
-              <p className="text-3xl font-bold text-foreground">{totalEnrollments}</p>
+              <p className="text-3xl font-bold text-foreground">{yearEnrollments}</p>
               {enrollmentTrend !== null && enrollmentTrend !== 0 ? (
                 <Badge
                   variant="secondary"
@@ -193,7 +193,7 @@ export default function Dashboard() {
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              Média de {avgEnrollments} por ano
+              Inclui transferidos e desistentes
             </p>
           </CardContent>
         </Card>
