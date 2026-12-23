@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCurrentEnrollment, parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
 import { generateModelDocx, RECOGNIZED_FIELDS } from "@/lib/docxModel";
+import { buscarCep } from "@/lib/endereco";
 import { alunosApi, matriculasApi, type Aluno } from "@/lib/api";
 import { toast } from "sonner";
 import { GRADES, SHIFTS } from "@/lib/constants";
@@ -134,6 +135,22 @@ export default function ImportStudents() {
     return alunoData;
   };
 
+  /** Completa pelo CEP só o que a ficha não trouxe; sem internet, importa assim mesmo. */
+  const completarEndereco = async (alunoData: Record<string, unknown>) => {
+    const campos = ["logradouro", "bairro", "cidadetelefone", "estadotelefone"];
+    if (!alunoData.cep || campos.every((c) => alunoData[c])) return;
+    try {
+      const endereco = await buscarCep(alunoData.cep as string);
+      if (!endereco) return;
+      alunoData.logradouro ||= endereco.logradouro;
+      alunoData.bairro ||= endereco.bairro;
+      alunoData.cidadetelefone ||= endereco.cidade;
+      alunoData.estadotelefone ||= endereco.estado;
+    } catch {
+      // O endereço pode ser completado depois, no cadastro
+    }
+  };
+
   const BATCH_SIZE = 5;
 
   const importMutation = useMutation({
@@ -148,6 +165,7 @@ export default function ImportStudents() {
         const results = await Promise.allSettled(
           batch.map(async (student) => {
             const alunoData = prepareStudentData(student);
+            await completarEndereco(alunoData);
             const created = await alunosApi.create(alunoData as Partial<Aluno>);
 
             try {

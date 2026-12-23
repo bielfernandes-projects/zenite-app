@@ -35,8 +35,11 @@ describe("docxParser: endereço", () => {
   });
 
   it("lê a rua quando preenchida", async () => {
-    const s = await parseFicha(replaceAll("Av./Rua: ", "Av./Rua: Rua das Flores, 10"));
-    expect(s.logradouro).toBe("Rua das Flores, 10");
+    const s = await parseFicha(replaceAll("Av./Rua: ", "Av./Rua: Rua das Flores, 10, Papicu - Fortaleza/CE"));
+    expect(s).toMatchObject({
+      logradouro: "Rua das Flores", numero: "10", bairro: "Papicu", cidadetelefone: "Fortaleza", estadotelefone: "CE",
+    });
+    expect(s.cep).toBeUndefined(); // a ficha traz só "60."
   });
 
   it("não mistura campos vizinhos quando a naturalidade está em branco", async () => {
@@ -168,7 +171,7 @@ describe("docxParser: demais campos", () => {
       r.readAsArrayBuffer(blob);
     });
     const s = await parseBytes(bytes);
-    expect(s.logradouro).toBe("RUA EXEMPLO, 123");
+    expect(s).toMatchObject({ logradouro: "RUA EXEMPLO", numero: "123", cep: "60000-000" });
     expect(s.cor).toBe("Não declarada");
     expect(s.responsavelfinanceiro).toBe("Nome Do Responsável");
     expect(s.possuiirmao).toBe(false);

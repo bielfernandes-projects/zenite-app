@@ -1,5 +1,7 @@
 import JSZip from "jszip";
 import { GRADES, SHIFTS } from "@/lib/constants";
+import { cepCompleto, separarEndereco } from "@/lib/endereco";
+import { maskCEP } from "@/lib/masks";
 
 const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -38,6 +40,9 @@ export interface ParsedStudent {
   telefone3?: string;
   nometelefone3?: string;
   logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
   cep?: string;
   cidadetelefone?: string;
   estadotelefone?: string;
@@ -301,11 +306,19 @@ function parseSingleForm(text: string): ParsedStudent {
   student.telefone3 = telefones[2]?.valor;
   student.nometelefone3 = telefones[2]?.nome;
 
-  student.logradouro = cleanValue(
+  const enderecoTexto = cleanValue(
     text.match(/Av\.?\/Rua:\s*(?!CEP:)(.+?)(?=\s*CEP:)/i)?.[1]
   );
 
-  student.cep = cleanValue(text.match(/CEP:\s*(\d[\d\-./]+)/i)?.[1]);
+  if (enderecoTexto) {
+    const { cidade, estado, ...endereco } = separarEndereco(enderecoTexto);
+    Object.assign(student, endereco);
+    student.cidadetelefone = cidade;
+    student.estadotelefone = estado;
+  }
+
+  const cep = text.match(/CEP:\s*(\d[\d\-./]+)/i)?.[1];
+  student.cep = cepCompleto(cep) ? maskCEP(cep!) : undefined;
 
   const coursesSection = text.match(/SÉRIES CURSADAS\s*(.*)/i);
   if (coursesSection) {

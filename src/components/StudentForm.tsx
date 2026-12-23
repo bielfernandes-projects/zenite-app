@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { alunosApi, matriculasApi, Aluno } from "@/lib/api";
 import { maskCPF, maskRG, maskCEP, maskPhone } from "@/lib/masks";
+import { buscarCep, cepCompleto } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
 import { GRADES } from "@/lib/constants";
 
@@ -167,6 +168,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { errors },
     reset,
@@ -206,6 +208,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
 
   useEffect(() => {
     setActiveTab("dados");
+    setCepStatus("");
     if (isEditing) {
       if (!student) return;
       reset({
@@ -276,6 +279,42 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
   }, [student, isEditing, open]);
 
   const [activeTab, setActiveTab] = useState("dados");
+  const [cepStatus, setCepStatus] = useState("");
+
+  const handleCepChange = async (value: string) => {
+    const cep = maskCEP(value);
+    const mudou = cep !== maskCEP(getValues("cep") || "");
+    setValue("cep", cep, { shouldValidate: true });
+    if (!mudou) return;
+    if (!cepCompleto(cep)) {
+      setCepStatus("");
+      return;
+    }
+
+    setCepStatus("Buscando endereço...");
+    let status = "";
+    try {
+      const endereco = await buscarCep(cep);
+      if (getValues("cep") !== cep) return; // o CEP mudou durante a busca
+      if (endereco) {
+        const campos = {
+          logradouro: endereco.logradouro,
+          bairro: endereco.bairro,
+          cidadetelefone: endereco.cidade,
+          estadotelefone: endereco.estado,
+        };
+        for (const [campo, valor] of Object.entries(campos)) {
+          if (valor) setValue(campo as keyof typeof campos, valor, { shouldValidate: true });
+        }
+      } else {
+        status = "CEP não encontrado. Preencha o endereço manualmente.";
+      }
+    } catch {
+      if (getValues("cep") !== cep) return;
+      status = "Não foi possível buscar o CEP. Preencha o endereço manualmente.";
+    }
+    setCepStatus(status);
+  };
 
   const onSubmit = (data: StudentFormData) => {
     if (isEditing) {
@@ -643,9 +682,10 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <Input
                     id="cep"
                     value={cepVal || ""}
-                    onChange={(e) => setValue("cep", maskCEP(e.target.value), { shouldValidate: true })}
+                    onChange={(e) => handleCepChange(e.target.value)}
                     className={getFieldClass("cep")}
                   />
+                  {cepStatus && <p className="text-xs text-muted-foreground mt-1" role="status">{cepStatus}</p>}
                   {errors.cep && <p className="text-xs text-destructive mt-1">{errors.cep.message}</p>}
                 </div>
                 <div>
