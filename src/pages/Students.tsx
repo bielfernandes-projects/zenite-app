@@ -63,6 +63,7 @@ export default function Students() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [selectedYears, setSelectedYears] = useState<string[]>([]);
   const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
   const [selectedShifts, setSelectedShifts] = useState<string[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["Ativo"]);
@@ -81,6 +82,7 @@ export default function Students() {
       try {
         const f = JSON.parse(saved);
         setSearch(f.search ?? "");
+        setSelectedYears(f.selectedYears ?? []);
         setSelectedGrades(f.selectedGrades ?? []);
         setSelectedShifts(f.selectedShifts ?? []);
         setSelectedStatuses(f.selectedStatuses ?? ["Ativo"]);
@@ -91,7 +93,7 @@ export default function Students() {
   useEffect(() => {
     return () => {
       sessionStorage.setItem("students-filters", JSON.stringify({
-        search, selectedGrades, selectedShifts, selectedStatuses,
+        search, selectedYears, selectedGrades, selectedShifts, selectedStatuses,
       }));
     };
   });
@@ -117,12 +119,16 @@ export default function Students() {
 
   const alunos = (data?.items || []) as AlunoComMatriculas[];
 
+  const anoAtual = (s: AlunoComMatriculas) => getMatriculaAtiva(s)?.ano_letivo?.toString() ?? "";
+  const years = [...new Set([...alunos.map(anoAtual), ...selectedYears])].filter(Boolean).sort().reverse();
+
   const filtered = alunos.filter((s) => {
     const matriculaAtiva = getMatriculaAtiva(s);
+    const matchYear = selectedYears.length === 0 || selectedYears.includes(anoAtual(s));
     const matchShift = selectedShifts.length === 0 || selectedShifts.includes(matriculaAtiva?.turno || s.turno || "");
     const matchStatus = selectedStatuses.length === 0 || selectedStatuses.includes(s.status || s.situacao || "");
     const matchGrade = selectedGrades.length === 0 || selectedGrades.includes(matriculaAtiva?.serie || s.serie || "");
-    return matchShift && matchStatus && matchGrade;
+    return matchYear && matchShift && matchStatus && matchGrade;
   });
 
   const handleSort = (column: "nome" | "status" | "serie" | "turno") => {
@@ -179,9 +185,10 @@ export default function Students() {
     setArr(arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value]);
   };
 
-  const hasActiveFilters = selectedGrades.length > 0 || selectedShifts.length > 0 || selectedStatuses.length > 1 || search.length > 0 || (selectedStatuses.length === 1 && selectedStatuses[0] !== "Ativo");
+  const hasActiveFilters = selectedYears.length > 0 || selectedGrades.length > 0 || selectedShifts.length > 0 || selectedStatuses.length > 1 || search.length > 0 || (selectedStatuses.length === 1 && selectedStatuses[0] !== "Ativo");
 
   const clearFilters = () => {
+    setSelectedYears([]);
     setSelectedGrades([]);
     setSelectedShifts([]);
     setSelectedStatuses(["Ativo"]);
@@ -343,7 +350,7 @@ export default function Students() {
             </Button>
           )}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
           <div>
             <Label className="text-xs font-medium text-muted-foreground mb-2 block">Nome</Label>
             <div className="relative">
@@ -354,6 +361,20 @@ export default function Students() {
                 onChange={(e) => setSearch(e.target.value)}
                 className="h-9 pl-7 text-sm"
               />
+            </div>
+          </div>
+          <div>
+            <Label className="text-xs font-medium text-muted-foreground mb-2 block">Ano letivo</Label>
+            <div className="space-y-1.5">
+              {years.map((y) => (
+                <label key={y} className="flex items-center gap-2 text-sm cursor-pointer">
+                  <Checkbox
+                    checked={selectedYears.includes(y)}
+                    onCheckedChange={() => toggleArrayFilter(selectedYears, setSelectedYears, y)}
+                  />
+                  {y}
+                </label>
+              ))}
             </div>
           </div>
           <div>
@@ -438,6 +459,7 @@ export default function Students() {
                     Turno <SortIcon column="turno" />
                   </button>
                 </TableHead>
+                <TableHead>Ano</TableHead>
                 <TableHead className="hidden md:table-cell">Responsável</TableHead>
                 <TableHead className="hidden lg:table-cell">Telefone Principal</TableHead>
                 <TableHead className="hidden lg:table-cell">Telefone 2</TableHead>
@@ -473,6 +495,7 @@ export default function Students() {
                   </TableCell>
                   <TableCell className="text-muted-foreground">{matriculaAtiva?.serie || "Sem matrícula"}</TableCell>
                   <TableCell className="text-muted-foreground">{matriculaAtiva?.turno || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">{matriculaAtiva?.ano_letivo || "—"}</TableCell>
                   <TableCell className="hidden md:table-cell text-muted-foreground">
                     {student.responsavelfinanceiro || student.nomedamae || "—"}
                   </TableCell>
@@ -517,7 +540,7 @@ export default function Students() {
               })}
               {filteredAndSorted.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                     Nenhum aluno encontrado.
                   </TableCell>
                 </TableRow>
