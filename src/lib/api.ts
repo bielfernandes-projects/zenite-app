@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { LOGO_ESCOLA_BASE64 } from "@/lib/assets";
+import { desenharCabecalho } from "@/lib/documentoPdf";
 import { GRADES } from "@/lib/constants";
 
 export interface Aluno {
@@ -390,27 +390,8 @@ export async function gerarFichaAlunoPDF(aluno: Aluno, matriculas: Matricula[]):
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
   const cx = pageWidth / 2;
-  const textX = 65;
 
-  if (LOGO_ESCOLA_BASE64) {
-    doc.addImage(LOGO_ESCOLA_BASE64, "PNG", 15, 15, 45, 30);
-  }
-
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("INSTITUTO INFANTIL TIA NEUMA", textX, 19);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text("Educação Infantil e Ensino Fundamental I", textX, 24);
-  doc.setFontSize(10);
-  doc.text("Rua: Alameda Ana Elisa, 133, Quadra 2, Cidade 2000 - Fortaleza-CE", textX, 29);
-  doc.text("Telefone: (85) 3212.1112", textX, 34);
-  doc.text("WhatsApp: (85) 9 9292-5662", textX + 45, 34);
-  doc.text("E-mail: institutotianeuma@gmail.com", textX, 39);
-  doc.text("INEP: 23075112", textX, 44);
-  doc.text("CNPJ: 05.813.399.0001-43", textX + 45, 44);
-  doc.text("Site: www.escolatianeuma.com.br", textX, 49);
+  desenharCabecalho(doc);
 
   let y = 65;
 

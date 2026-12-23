@@ -1,3 +1,4 @@
+import type { jsPDF } from "jspdf";
 import type { Aluno, Matricula } from "@/lib/api";
 import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
 import { formatarDataExtenso, substituirTags } from "@/lib/campos";
@@ -15,6 +16,15 @@ export const ESCOLA = {
   diretor: "Vicente Herbet Fernandes Evangelista",
   cargo: "Diretor Pedagógico",
 };
+
+/** Logo e dados da escola no topo da folha. O conteúdo começa em y = 65. */
+export function desenharCabecalho(doc: jsPDF) {
+  if (LOGO_ESCOLA_BASE64) doc.addImage(LOGO_ESCOLA_BASE64, "PNG", 15, 15, 45, 30);
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold").setFontSize(12).text(ESCOLA.nome, 65, 19);
+  doc.setFont("helvetica", "normal").setFontSize(10);
+  ESCOLA.linhas.forEach((colunas, i) => colunas.forEach((texto, c) => doc.text(texto, 65 + c * 45, 25 + i * 5)));
+}
 
 export interface ModeloParaImprimir {
   titulo: string;
@@ -52,13 +62,7 @@ export async function gerarDocumentoPDF(modelo: ModeloParaImprimir, aluno: Aluno
   const garantir = (altura: number) => { if (y + altura > limite) novaPagina(); };
 
   if (modelo.cabecalho !== false) {
-    if (LOGO_ESCOLA_BASE64) doc.addImage(LOGO_ESCOLA_BASE64, "PNG", 15, 15, 45, 30);
-    doc.setFont("helvetica", "bold").setFontSize(12).text(ESCOLA.nome, 65, 19);
-    doc.setFont("helvetica", "normal");
-    ESCOLA.linhas.forEach((colunas, i) => {
-      doc.setFontSize(10);
-      colunas.forEach((texto, c) => doc.text(texto, 65 + c * 45, 25 + i * 5));
-    });
+    desenharCabecalho(doc);
     y = 65;
   }
 
