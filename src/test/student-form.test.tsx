@@ -4,8 +4,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StudentForm } from "@/components/StudentForm";
 import type { Aluno } from "@/lib/api";
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@/lib/api", () => ({ alunosApi: { get }, matriculasApi: {} }));
+const { get, updateAluno, createMatricula, updateMatricula } = vi.hoisted(() => ({
+  get: vi.fn(),
+  updateAluno: vi.fn(),
+  createMatricula: vi.fn(),
+  updateMatricula: vi.fn(),
+}));
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  alunosApi: { get, update: updateAluno },
+  matriculasApi: { create: createMatricula, update: updateMatricula },
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 // A lista de alunos traz só parte dos campos
 const daLista = { id: "a1", nome: "Aluno Teste", serie: "1º Ano", turno: "Manhã" } as Aluno;
@@ -56,5 +66,68 @@ describe("StudentForm (edição)", () => {
     expect(await screen.findByText(/Não foi possível carregar os dados do aluno/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  describe("série e matrícula", () => {
+    const matricula = { id: "m1", aluno_id: "a1", ano_letivo: 2026, serie: "1º Ano", turno: "Manhã", status: "Ativo" };
+    const completo = {
+      ...daLista, ano_letivo: 2026, genero: "Masculino", status: "Ativo", datanascimento: "2019-05-31",
+      datadamatricula: "2025-11-19", responsavelfinanceiro: "Maria", cpfrespfin: "111.222.333-44", rgrespfin: "2007001234567 SSP-CE",
+      logradouro: "Rua A", numero: "1", bairro: "Papicu", cep: "60175-100", cidadetelefone: "Fortaleza", estadotelefone: "CE",
+      telefone1: "(85) 98888-7777", nometelefone1: "Maria", matriculas: [matricula],
+    };
+
+    beforeEach(() => {
+      for (const f of [updateAluno, createMatricula, updateMatricula]) { f.mockReset(); f.mockResolvedValue({}); }
+      Element.prototype.scrollIntoView = () => {};
+      Element.prototype.hasPointerCapture = () => false;
+    });
+
+    const escolherSerie = async (serie: string) => {
+      fireEvent.keyDown(screen.getAllByRole("combobox")[0], { key: "Enter" });
+      fireEvent.keyDown(await screen.findByRole("option", { name: serie }), { key: "Enter" });
+    };
+    const salvar = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      await waitFor(() => expect(updateAluno).toHaveBeenCalledTimes(1));
+    };
+
+    it("mostra a série da matrícula atual, a mesma da lista", async () => {
+      get.mockResolvedValue({ ...completo, serie: "5º Ano", ano_letivo: 2030 });
+      renderForm();
+      expect(await screen.findByLabelText("Ano Letivo")).toHaveValue(2026);
+      expect(screen.getAllByRole("combobox")[0]).toHaveTextContent("1º Ano");
+    });
+
+    it("corrige a matrícula do mesmo ano quando só a série muda", async () => {
+      get.mockResolvedValue(completo);
+      renderForm();
+      await screen.findByLabelText("Ano Letivo");
+      await escolherSerie("2º Ano");
+      await salvar();
+      await waitFor(() => expect(updateMatricula).toHaveBeenCalledWith("m1", { serie: "2º Ano", turno: "Manhã" }));
+      expect(createMatricula).not.toHaveBeenCalled();
+    });
+
+    it("cria a matrícula do novo ano e mantém a anterior", async () => {
+      get.mockResolvedValue(completo);
+      renderForm();
+      fireEvent.change(await screen.findByLabelText("Ano Letivo"), { target: { value: "2027" } });
+      await escolherSerie("2º Ano");
+      await salvar();
+      await waitFor(() => expect(createMatricula).toHaveBeenCalledTimes(1));
+      expect(createMatricula.mock.calls[0][0]).toMatchObject({ aluno_id: "a1", ano_letivo: 2027, serie: "2º Ano", turno: "Manhã", status: "Ativo" });
+      expect(createMatricula.mock.calls[0][0].data_matricula).not.toBe("2025-11-19");
+      expect(updateMatricula).not.toHaveBeenCalled();
+    });
+
+    it("não mexe na matrícula quando outros campos mudam", async () => {
+      get.mockResolvedValue(completo);
+      renderForm();
+      fireEvent.change(await screen.findByLabelText("Naturalidade"), { target: { value: "Fortaleza" } });
+      await salvar();
+      expect(createMatricula).not.toHaveBeenCalled();
+      expect(updateMatricula).not.toHaveBeenCalled();
+    });
   });
 });

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { alunosApi, matriculasApi, Aluno } from "@/lib/api";
+import { alunosApi, matriculasApi, getMatriculaAtiva, Aluno } from "@/lib/api";
 import { maskCPF, maskRG, maskCEP, maskPhone } from "@/lib/masks";
 import { buscarCep, cepCompleto } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
@@ -147,8 +147,36 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
     },
   });
 
+  // A lista, o painel e os documentos usam a matrícula do ano; mudanças de série,
+  // turno ou ano feitas aqui precisam chegar nela.
+  const syncMatricula = async (alunoId: string, data: StudentFormData) => {
+    if (!student || !data.ano_letivo) return;
+    const { serie, turno } = data;
+    const atual = getMatriculaAtiva(student) ?? student;
+    if (serie === atual.serie && turno === atual.turno && data.ano_letivo === atual.ano_letivo) return;
+
+    const doAno = student.matriculas?.find((m) => m.ano_letivo === data.ano_letivo);
+    if (doAno) {
+      await matriculasApi.update(doAno.id, { serie, turno });
+      return;
+    }
+    const dataAlterada = data.datadamatricula !== student.datadamatricula;
+    await matriculasApi.create({
+      aluno_id: alunoId,
+      ano_letivo: data.ano_letivo,
+      serie,
+      turno,
+      status: "Ativo",
+      data_matricula: dataAlterada ? data.datadamatricula : new Date().toISOString().split("T")[0],
+    });
+  };
+
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Aluno> }) => alunosApi.update(id, data),
+    mutationFn: async ({ id, data }: { id: string; data: StudentFormData }) => {
+      const aluno = await alunosApi.update(id, data as Partial<Aluno>);
+      await syncMatricula(id, data);
+      return aluno;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["alunos"] });
       queryClient.invalidateQueries({ queryKey: ["matriculas"] });
@@ -211,11 +239,12 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
     setCepStatus("");
     if (isEditing) {
       if (!student) return;
+      const matriculaAtual = getMatriculaAtiva(student) ?? student;
       reset({
         nome: student.nome,
-        serie: student.serie,
-        turno: student.turno,
-        ano_letivo: student.ano_letivo,
+        serie: matriculaAtual.serie,
+        turno: matriculaAtual.turno as StudentFormData["turno"],
+        ano_letivo: matriculaAtual.ano_letivo,
         genero: student.genero ?? undefined,
         status: student.status,
         anodamatricula: student.anodamatricula,

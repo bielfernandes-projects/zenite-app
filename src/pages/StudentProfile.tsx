@@ -56,7 +56,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { alunosApi, matriculasApi, gerarFichaAlunoPDF, AlunoComMatriculas, Matricula } from "@/lib/api";
+import { alunosApi, matriculasApi, getMatriculaAtiva, gerarFichaAlunoPDF, AlunoComMatriculas, Matricula } from "@/lib/api";
 import { toast } from "sonner";
 import { StudentForm } from "@/components/StudentForm";
 import { useState, useEffect } from "react";
@@ -323,9 +323,9 @@ export default function StudentProfile() {
                 </span>
                 <span className="flex items-center gap-1">
                   <GraduationCap className="h-4 w-4" />
-                  {student.serie}
+                  {getMatriculaAtiva(student)?.serie || student.serie}
                 </span>
-                <span>{student.turno}</span>
+                <span>{getMatriculaAtiva(student)?.turno || student.turno}</span>
               </div>
             </div>
           </div>

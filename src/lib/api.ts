@@ -657,11 +657,12 @@ export async function gerarFichaAlunoPDF(aluno: Aluno, matriculas: Matricula[]):
   doc.text("Dados Pessoais", margin, y);
   y += 10;
 
+  const matriculaAtual = getMatriculaAtiva({ ...aluno, matriculas });
   const fields: [string, string][] = [
     ["Nome", aluno.nome],
     ["Data de Nascimento", formatarData(aluno.datanascimento)],
-    ["Série", aluno.serie],
-    ["Turno", aluno.turno],
+    ["Série", matriculaAtual?.serie || aluno.serie],
+    ["Turno", matriculaAtual?.turno || aluno.turno],
     ["RG", safe(aluno.rg)],
     ["CPF", safe(aluno.cpf)],
     ["NIS", safe(aluno.nis)],
