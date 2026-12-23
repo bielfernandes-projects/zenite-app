@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
+import { getCurrentEnrollment, parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
 import { generateModelDocx, RECOGNIZED_FIELDS } from "@/lib/docxModel";
 import { alunosApi, matriculasApi, type Aluno } from "@/lib/api";
 import { toast } from "sonner";
@@ -100,13 +100,13 @@ export default function ImportStudents() {
   };
 
   const prepareStudentData = (student: ParsedStudent): Record<string, unknown> => {
-    const { matriculas, _sourceFile: _source, ...parsedData } = student;
+    const { matriculas: _matriculas, _sourceFile: _source, ...parsedData } = student;
 
-    const primeiroAno = matriculas?.[0];
-    if (primeiroAno?.serie) parsedData.serie = primeiroAno.serie;
-    if (primeiroAno?.turno) parsedData.turno = primeiroAno.turno;
-    if (primeiroAno?.ano) parsedData.anodamatricula = primeiroAno.ano;
-    if (primeiroAno?.datamatricula) parsedData.datadamatricula = primeiroAno.datamatricula;
+    const matriculaAtual = getCurrentEnrollment(student);
+    if (matriculaAtual?.serie) parsedData.serie = matriculaAtual.serie;
+    if (matriculaAtual?.turno) parsedData.turno = matriculaAtual.turno;
+    if (matriculaAtual?.ano) parsedData.anodamatricula = matriculaAtual.ano;
+    if (matriculaAtual?.datamatricula) parsedData.datadamatricula = matriculaAtual.datamatricula;
 
     if (!parsedData.serie) parsedData.serie = "1º Ano";
     if (!parsedData.turno) parsedData.turno = "Manhã";
@@ -367,16 +367,16 @@ export default function ImportStudents() {
                       {s.datanascimento || "-"}
                     </TableCell>
                     <TableCell>
-                      {s.matriculas?.[0]?.serie ? (
+                      {getCurrentEnrollment(s) ? (
                         <Badge variant="secondary">
-                          {s.matriculas[0].serie}
+                          {getCurrentEnrollment(s)?.serie}
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground text-sm">-</span>
                       )}
                     </TableCell>
                     <TableCell className="text-sm">
-                      {s.matriculas?.[0]?.turno || "-"}
+                      {getCurrentEnrollment(s)?.turno || "-"}
                     </TableCell>
                     <TableCell className="text-sm max-w-[150px] truncate">
                       {s.nomedopai || "-"}

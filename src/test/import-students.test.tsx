@@ -41,6 +41,8 @@ describe("ImportStudents", () => {
     await waitFor(() => expect(screen.getByText("Importação concluída!")).toBeInTheDocument());
     expect(createAluno).toHaveBeenCalledTimes(1);
     expect(createAluno.mock.calls[0][0].nome).toMatch(/heithor/i);
+    expect(createAluno.mock.calls[0][0]).toMatchObject({ serie: "1º Ano", turno: "Manhã" });
     expect(createMatricula).toHaveBeenCalledTimes(1);
+    expect(createMatricula.mock.calls[0][0]).toMatchObject({ serie: "1º Ano", turno: "Manhã" });
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { parseDocxFiles } from "@/lib/docxParser";
+import { getCurrentEnrollment, parseDocxFiles } from "@/lib/docxParser";
 import { generateModelDocx } from "@/lib/docxModel";
 
 const FICHA = "arquivos-modelo/FICHA-ALUNO-HEITHOR-NEGREIROS-FONTENELE.docx";
@@ -70,6 +70,52 @@ describe("docxParser: cor/raça", () => {
   });
 });
 
+describe("docxParser: série atual", () => {
+  it("usa a série do ano mais recente, no padrão do app", async () => {
+    expect(getCurrentEnrollment(await parseFicha())).toEqual({
+      serie: "1º Ano",
+      ano: 2026,
+      turno: "Manhã",
+      datamatricula: "06/01/2026",
+    });
+  });
+
+  it("não chuta uma série quando nenhum ano está preenchido", async () => {
+    const s = await parseFicha((x) => x.split("2026").join("").split("2023").join(""));
+    expect(getCurrentEnrollment(s)).toBeUndefined();
+  });
+});
+
+describe("docxParser: documentos", () => {
+  const ALUNO = "109.933.863-85";
+  const PAI = "416.318.033-87"; // na ficha, o pai também é o responsável financeiro
+
+  it("não usa o CPF do pai quando o do aluno está em branco", async () => {
+    const s = await parseFicha(replaceAll(ALUNO, ""));
+    expect(s.cpf).toBeUndefined();
+    expect(s.cpfdopai).toBe(PAI);
+  });
+
+  it("não usa documentos da mãe quando os do pai estão em branco", async () => {
+    const s = await parseFicha((x) =>
+      x.split(PAI).join("").split("01376T CNTR CE").join("").split("LAIZ FONTENELE RODRIGUES").join("LAIZ RG: 555 CPF: 111.222.333-44 ")
+    );
+    expect(s.cpf).toBe(ALUNO);
+    expect(s.rgdopai).toBeUndefined();
+    expect(s.cpfdopai).toBeUndefined();
+    expect(s.rgmae).toBe("555");
+    expect(s.cpfmae).toBe("111.222.333-44");
+    expect(s.rgrespfin).toBeUndefined();
+    expect(s.cpfrespfin).toBeUndefined();
+  });
+
+  it("lê RG e CPF de cada pessoa", async () => {
+    expect(await parseFicha()).toMatchObject({
+      cpf: ALUNO, rgdopai: "01376T CNTR CE", cpfdopai: PAI, rgrespfin: "01376T CNTR CE", cpfrespfin: PAI,
+    });
+  });
+});
+
 describe("docxParser: demais campos", () => {
   it("continua lendo a ficha real", async () => {
     expect(await parseFicha()).toMatchObject({
@@ -93,5 +139,7 @@ describe("docxParser: demais campos", () => {
     const s = await parseBytes(bytes);
     expect(s.logradouro).toBe("RUA EXEMPLO, 123");
     expect(s.cor).toBe("Não declarada");
+    expect(s.matriculas).toHaveLength(2);
+    expect(getCurrentEnrollment(s)).toMatchObject({ serie: "2º Ano", ano: 2025, turno: "Manhã" });
   });
 });

@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { GRADES, SHIFTS } from "@/lib/constants";
 
 const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -120,11 +121,26 @@ function toTitleCase(str: string): string {
   return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
+/** Ajusta maiúsculas/minúsculas ao valor usado no app ("1º ano" -> "1º Ano"). */
+function matchOption(value: string, options: readonly string[]): string {
+  return options.find((o) => o.toLowerCase() === value.toLowerCase()) ?? value;
+}
+
+/** Matrícula do ano mais recente; as fichas listam todas as séries, mesmo sem uso. */
+export function getCurrentEnrollment(
+  student: ParsedStudent
+): ParsedStudent["matriculas"][number] | undefined {
+  return student.matriculas.reduce<ParsedStudent["matriculas"][number] | undefined>(
+    (latest, m) => (m.ano && m.ano > (latest?.ano ?? 0) ? m : latest),
+    undefined
+  );
+}
+
 function parseCoursesSection(text: string): ParsedStudent["matriculas"] {
   const matriculas: ParsedStudent["matriculas"] = [];
 
   const courseRegex =
-    /Curso:\s*(.+?)\s*Ano\s*:?\s*(\d{4})?\s*Turno\s*:?\s*(Manhã|Tarde|Manha)?\s*Matriculado\s*\(?a\)?\s*em\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})?/gi;
+    /Curso:\s*(.+?)\s*Ano\s*:?\s*(\d{4})?\s*Turno\s*:?\s*(Manhã|Tarde|Manha)?\s*Matriculado\s*(?:\(?a\)?)?\s*em\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})?/gi;
 
   let match;
   while ((match = courseRegex.exec(text)) !== null) {
@@ -132,9 +148,9 @@ function parseCoursesSection(text: string): ParsedStudent["matriculas"] {
     if (!serie) continue;
 
     matriculas.push({
-      serie,
+      serie: matchOption(serie, GRADES),
       ano: match[2] ? parseInt(match[2]) : undefined,
-      turno: match[3] || undefined,
+      turno: match[3] ? matchOption(match[3].replace(/^manha$/i, "Manhã"), SHIFTS) : undefined,
       datamatricula: cleanValue(match[4]),
     });
   }
@@ -160,6 +176,14 @@ function parseCor(text: string): string | undefined {
         : undefined;
 
   return CORES.find((c) => c.toLowerCase() === chosen?.[2].toLowerCase()) ?? "Não declarada";
+}
+
+/** Lê RG e CPF somente dentro do trecho da pessoa, para não pegar os de outra. */
+function parseDocuments(section: string | undefined): { rg?: string; cpf?: string } {
+  return {
+    rg: cleanValue(section?.match(/RG\s*:?\s*(.*?)\s*CPF/i)?.[1]),
+    cpf: cleanValue(section?.match(/CPF\s*:?\s*([\d.]+-?\d+)/i)?.[1]),
+  };
 }
 
 function parseSingleForm(text: string): ParsedStudent {
@@ -200,9 +224,7 @@ function parseSingleForm(text: string): ParsedStudent {
     text.match(/Matrícula\s*:\s*(.+?)(?=\s*RG)/i)?.[1]
   );
 
-  student.cpf = cleanValue(
-    text.match(/CPF:\s*([\d.]+-?\d+)/i)?.[1]
-  );
+  student.cpf = parseDocuments(text.split(/Nome do Pai:/i)[0]).cpf;
 
   student.nis = cleanValue(
     text.match(/NIS:\s*(.+?)(?=\s*Data do Venc)/i)?.[1]
@@ -218,24 +240,17 @@ function parseSingleForm(text: string): ParsedStudent {
     text.match(/Nome do Pai:\s*(.+?)(?=\s*RG)/i)?.[1]
   ) || "");
 
-  const rgsAfterPai = text.match(/Nome do Pai:.+?RG:\s*(.+?)(?=\s*CPF)/is)?.[1];
-  if (rgsAfterPai && !rgsAfterPai.includes("RESP.")) {
-    student.rgdopai = cleanValue(rgsAfterPai);
-  }
-
-  const cpfsAfterPai = text.match(/Nome do Pai:.+?CPF:\s*(.+?)(?=\s*(?:Nome d|RESP))/is)?.[1];
-  if (cpfsAfterPai) {
-    student.cpfdopai = cleanValue(cpfsAfterPai.match(/[\d.]+-?\d+/)?.[0]);
-  }
+  const docsPai = parseDocuments(text.match(/Nome do Pai:(.*?)(?=Nome d[ao]\s*Mãe:)/i)?.[1]);
+  student.rgdopai = docsPai.rg;
+  student.cpfdopai = docsPai.cpf;
 
   student.nomedamae = toTitleCase(cleanValue(
     text.match(/Nome d[ao]\s*Mãe:\s*(.+?)(?=\s*RG)/i)?.[1]
   ) || "");
 
-  const rgsAfterMae = text.match(/Nome d[ao]\s*Mãe:.+?RG:\s*(.+?)(?=\s*CPF)/is)?.[1];
-  if (rgsAfterMae && !rgsAfterMae.includes("RESP.")) {
-    student.rgmae = cleanValue(rgsAfterMae);
-  }
+  const docsMae = parseDocuments(text.match(/Nome d[ao]\s*Mãe:(.*?)(?=RESP)/i)?.[1]);
+  student.rgmae = docsMae.rg;
+  student.cpfmae = docsMae.cpf;
 
   student.responsavelfinanceiro = toTitleCase(cleanValue(
     text.match(/RESP(?:ONSIVO)?\.?\s*FINANCEIRO\s*:?\s*(.+?)(?=\s*Nascimento)/i)?.[1]
@@ -249,17 +264,9 @@ function parseSingleForm(text: string): ParsedStudent {
     text.match(/Filiação:\s*(.+?)(?=\s*RG)/i)?.[1]
   ) || "");
 
-  const rgsAfterResp = text.match(/Filiação:.+?RG\s*:?\s*(.+?)(?=\s*CPF)/is)?.[1];
-  if (rgsAfterResp) {
-    student.rgrespfin = cleanValue(rgsAfterResp);
-  }
-
-  const cpfsAfterResp = text.match(
-    /Filiação:.+?CPF:\s*(.+?)(?=\s*Valor)/is
-  )?.[1];
-  if (cpfsAfterResp) {
-    student.cpfrespfin = cleanValue(cpfsAfterResp.match(/[\d.]+-?\d+/)?.[0]);
-  }
+  const docsResp = parseDocuments(text.match(/Filiação:(.*?)(?=Valor:)/i)?.[1]);
+  student.rgrespfin = docsResp.rg;
+  student.cpfrespfin = docsResp.cpf;
 
   const valorMatch =     text.match(/Valor:\s*R\$\s*([\d.,]+)/i);
   if (valorMatch) {
