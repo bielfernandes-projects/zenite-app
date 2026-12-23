@@ -31,7 +31,8 @@ import { toast } from "sonner";
 import { produtoAtendeSerie } from "@/lib/constants";
 import { alunosApi, produtosApi, recibosApi, Aluno, AlunoComMatriculas, getMatriculaAtiva, VendaItem } from "@/lib/api";
 import { formatarDataExtenso } from "@/lib/campos";
-import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
+import { desenharCabecalho } from "@/lib/documentoPdf";
+import { ASSINATURA_BASE64 } from "@/lib/assets";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 
@@ -130,24 +131,8 @@ export default function Sales() {
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 20;
-      let y = margin;
-
-      if (LOGO_ESCOLA_BASE64) {
-        doc.addImage(LOGO_ESCOLA_BASE64, "PNG", pageWidth / 2 - 20, y, 40, 40);
-        y += 45;
-      }
-
-      doc.setFontSize(20);
-      doc.setFont("helvetica", "bold");
-      doc.text("I. I. TIA NEUMA", pageWidth / 2, y, { align: "center" });
-      y += 8;
-
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.text("Educação Infantil e Ensino Fundamental I", pageWidth / 2, y, { align: "center" });
-      y += 6;
-      doc.text(`CNPJ: 00.000.000/0001-00`, pageWidth / 2, y, { align: "center" });
-      y += 12;
+      desenharCabecalho(doc);
+      let y = 65;
 
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
