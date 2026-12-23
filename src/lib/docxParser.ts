@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 
 const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
 export interface ParsedStudent {
   nome: string;
@@ -26,6 +27,7 @@ export interface ParsedStudent {
   filiacaoresponsavelfin?: string;
   rgrespfin?: string;
   cpfrespfin?: string;
+  valormensalidade?: number;
   possuiirmao?: boolean;
   nomeirmao?: string;
   telefone1?: string;
@@ -49,6 +51,19 @@ export interface ParseResult {
   errors: string[];
 }
 
+/** Parágrafo mais próximo que contém o nó, ou null se ele está numa cópia de compatibilidade. */
+function owningParagraph(node: Element): Element | null {
+  let paragraph: Element | null = null;
+  for (let el = node.parentElement; el; el = el.parentElement) {
+    if (el.namespaceURI === MC_NS && el.localName === "Fallback") return null;
+    if (!paragraph && el.namespaceURI === W_NS && el.localName === "p") paragraph = el;
+  }
+  return paragraph;
+}
+
+// O Word grava caixas de texto duas vezes (mc:Choice e mc:Fallback) e dentro de
+// outro parágrafo. Cada texto deve entrar uma única vez; senão, um campo em
+// branco acaba capturando o conteúdo da cópia seguinte.
 function extractAllText(xml: string): string {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xml, "text/xml");
@@ -63,7 +78,7 @@ function extractAllText(xml: string): string {
 
     for (let j = 0; j < tElements.length; j++) {
       const t = tElements[j];
-      if (t.textContent) texts.push(t.textContent);
+      if (t.textContent && owningParagraph(t) === p) texts.push(t.textContent);
     }
 
     if (texts.length > 0) {
@@ -127,6 +142,26 @@ function parseCoursesSection(text: string): ParsedStudent["matriculas"] {
   return matriculas;
 }
 
+const CORES = ["Branca", "Preta", "Parda", "Amarela", "Indígena", "Não declarada"];
+
+/** Retorna a opção marcada em "Cor/Raça" ("O" e "( )" são opções não marcadas). */
+function parseCor(text: string): string | undefined {
+  const section = text.match(/Cor\/Raça:\s*(.*?)(?=\s*Nome do Pai)/i)?.[1];
+  if (section === undefined) return undefined;
+
+  const options = [...section.matchAll(/(.*?)(Branca|Preta|Parda|Amarela|Indígena|Não Declarada)/gi)];
+  const marked = options.filter(([, marker]) => /[xX✓✔☑☒●⬤◉⦿■]/.test(marker));
+
+  const chosen =
+    marked.length === 1
+      ? marked[0]
+      : options.length === 1 && !options[0][1].trim()
+        ? options[0]
+        : undefined;
+
+  return CORES.find((c) => c.toLowerCase() === chosen?.[2].toLowerCase()) ?? "Não declarada";
+}
+
 function parseSingleForm(text: string): ParsedStudent {
   const student: ParsedStudent = {
     nome: "",
@@ -177,12 +212,7 @@ function parseSingleForm(text: string): ParsedStudent {
     text.match(/Data do Venc.?:\s*(\d+)/i)?.[1]
   );
 
-  const corMatch = text.match(
-    /Cor\/Raça:\s*(O Branca|O Preta|O Parda|O Amarela|O Indígena|O Não Declarada)/i
-  );
-  if (corMatch) {
-    student.cor = corMatch[1].replace(/^O\s+/, "").trim();
-  }
+  student.cor = parseCor(text);
 
   student.nomedopai = toTitleCase(cleanValue(
     text.match(/Nome do Pai:\s*(.+?)(?=\s*RG)/i)?.[1]
@@ -258,7 +288,7 @@ function parseSingleForm(text: string): ParsedStudent {
   );
 
   student.logradouro = cleanValue(
-    text.match(/Av.\/Rua:\s*(.+?)(?=\s*CEP)/i)?.[1]
+    text.match(/Av\.?\/Rua:\s*(?!CEP:)(.+?)(?=\s*CEP:)/i)?.[1]
   );
 
   student.cep = cleanValue(text.match(/CEP:\s*(\d[\d\-./]+)/i)?.[1]);
