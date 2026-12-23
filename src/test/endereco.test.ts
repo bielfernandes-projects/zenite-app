@@ -14,6 +14,11 @@ describe("separarEndereco", () => {
     ["Rua A, 10, altos", { logradouro: "Rua A", numero: "10", complemento: "altos" }],
     ["Rua A, S/N, Centro", { logradouro: "Rua A", numero: "S/N", bairro: "Centro" }],
     ["RUA EXEMPLO, 123", { logradouro: "RUA EXEMPLO", numero: "123" }],
+    ["Rua A, 12 A, Centro", { logradouro: "Rua A", numero: "12 A", bairro: "Centro" }],
+    ["Rua A, 15 altos, Papicu", { logradouro: "Rua A", numero: "15", complemento: "altos", bairro: "Papicu" }],
+    ["Rua A, 25 Ap. 5 BL 3, Cocó – Fortaleza/CE", { logradouro: "Rua A", numero: "25", complemento: "Ap. 5 BL 3", bairro: "Cocó", cidade: "Fortaleza", estado: "CE" }],
+    ["Rua B 63, apto 2, bl E, Papicu", { logradouro: "Rua B", numero: "63", complemento: "apto 2, bl E", bairro: "Papicu" }],
+    ["Alameda A, 19 – Apartamento:1 _ Cidade 2000", { logradouro: "Alameda A", numero: "19", complemento: "Apartamento:1", bairro: "Cidade 2000" }],
     ["Rua das Flores", { logradouro: "Rua das Flores" }],
     ["Rua das Flores, perto da praça", { logradouro: "Rua das Flores, perto da praça" }],
   ])("%s", (texto, esperado) => {

@@ -15,6 +15,7 @@ export interface ParsedStudent {
   livro?: string;
   folha?: string;
   matriculadocartorio?: string;
+  rg?: string;
   cpf?: string;
   nis?: string;
   datadovencimento?: string;
@@ -121,7 +122,7 @@ function normalizeText(raw: string): string {
 function cleanValue(v: string | undefined): string | undefined {
   if (!v) return undefined;
   const trimmed = v.trim();
-  if (!trimmed || trimmed === "_" || trimmed.match(/^[_\s\-./]+$/)) return undefined;
+  if (!trimmed || trimmed === "_" || trimmed.match(/^(?:[_\s\-./]+|x{2,})$/i)) return undefined;
   return trimmed;
 }
 
@@ -147,19 +148,19 @@ export function getCurrentEnrollment(
 function parseCoursesSection(text: string): ParsedStudent["matriculas"] {
   const matriculas: ParsedStudent["matriculas"] = [];
 
-  const courseRegex =
-    /Curso:\s*(.+?)\s*Ano\s*:?\s*(\d{4})?\s*Turno\s*:?\s*(Manhã|Tarde|Manha)?\s*Matriculado\s*(?:\(?a\)?)?\s*em\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})?/gi;
-
-  let match;
-  while ((match = courseRegex.exec(text)) !== null) {
-    const serie = cleanValue(match[1]);
+  // Um trecho por "Curso:", para uma série em branco não se juntar à seguinte
+  for (const trecho of text.split(/Curso\s*:/i).slice(1)) {
+    const serie = cleanValue(trecho.match(/^\s*(.+?)\s+Ano\s*[:–-]?\s*(?=\d|_|Turno)/i)?.[1]);
     if (!serie) continue;
+
+    const ano = trecho.match(/\bAno\s*[:–-]?\s*(\d{4})/i)?.[1];
+    const turno = trecho.match(/Turno\s*:?\s*(Manhã|Tarde|Manha)/i)?.[1];
 
     matriculas.push({
       serie: matchOption(serie, GRADES),
-      ano: match[2] ? parseInt(match[2]) : undefined,
-      turno: match[3] ? matchOption(match[3].replace(/^manha$/i, "Manhã"), SHIFTS) : undefined,
-      datamatricula: cleanValue(match[4]),
+      ano: ano ? parseInt(ano) : undefined,
+      turno: turno ? matchOption(turno.replace(/^manha$/i, "Manhã"), SHIFTS) : undefined,
+      datamatricula: trecho.match(/\bem\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1],
     });
   }
 
@@ -190,8 +191,22 @@ function parseCor(text: string): string | undefined {
 function parseDocuments(section: string | undefined): { rg?: string; cpf?: string } {
   return {
     rg: cleanValue(section?.match(/RG\s*:\s*(.*?)\s*CPF\s*:/i)?.[1]),
-    cpf: cleanValue(section?.match(/CPF\s*:\s*([\d.]+-?\d+)/i)?.[1]),
+    cpf: cleanValue(section?.match(/CPF\s*:\s*([\d.;,]+-?\d+)/i)?.[1])?.replace(/[;,]/g, "."),
   };
+}
+
+/** Lê "Telefone fixo/Outros", com o nome de quem atende escrito antes ou depois do número. */
+function parseOutroTelefone(text: string): { valor?: string; nome: string } {
+  const trecho = text.match(
+    /Telefone fixo\s*\/?\s*Outros:(.*?)(?=Av\.?\s*\/|Avenida\s*:|Rua\s*:|CEP\s*:|$)/i
+  )?.[1] ?? "";
+  const numero = trecho.match(/(?:\(\d{2}\)\s*)?\d[\d\s.-]{6,}\d/);
+  if (!numero) return { nome: "" };
+
+  const antes = trecho.slice(0, numero.index);
+  const depois = trecho.slice(numero.index! + numero[0].length);
+  const nome = depois.match(/^\s*\(([^)]*)\)/)?.[1] ?? (depois.split(/[/,\d]/)[0].trim() || antes);
+  return { valor: numero[0], nome: toTitleCase(nome.replace(/[():]/g, " ").replace(/\s+/g, " ").trim()) };
 }
 
 function parseSingleForm(text: string): ParsedStudent {
@@ -212,27 +227,28 @@ function parseSingleForm(text: string): ParsedStudent {
     text.match(/Naturalidade:\s*(.+?)(?=\s*Cartório)/i)?.[1]
   );
 
+  // Livro, folha e termo mudam de ordem conforme o modelo da ficha
+  const certidao = text.match(
+    /Cartório:(.*?)(?=(?:Matrícula|Registro\s*\/\s*Termo)\s*(?:n[º°])?\s*:)/i
+  )?.[1] ?? "";
+  const campoCertidao = (rotulo: string) =>
+    cleanValue(
+      certidao.match(new RegExp(`${rotulo}\\s*:(.*?)(?=[\\s–-]*(?:Termo\\s*(?:n[º°]?)?\\s*:|Livro\\s*:|Folha\\s*:|$))`, "i"))?.[1]
+    );
   student.nomedocartorio = cleanValue(
-    text.match(/Cartório:\s*(.+?)(?=\s*Termo)/i)?.[1]
+    certidao.match(/^(.*?)(?=[\s–-]*(?:Termo\s*(?:n[º°]?)?\s*:|Livro\s*:|Folha\s*:|$))/i)?.[1]
   );
-
-  student.numerodotermo = cleanValue(
-    text.match(/Termo\s*Nº?:\s*(.+?)(?=\s*Livro)/i)?.[1]
-  );
-
-  student.livro = cleanValue(
-    text.match(/Livro:\s*(.+?)(?=\s*Folha)/i)?.[1]
-  );
-
-  student.folha = cleanValue(
-    text.match(/Folha:\s*(.+?)(?=\s*Matrícula)/i)?.[1]
-  );
+  student.numerodotermo = campoCertidao("Termo\\s*(?:n[º°]?)?");
+  student.livro = campoCertidao("Livro");
+  student.folha = campoCertidao("Folha");
 
   student.matriculadocartorio = cleanValue(
-    text.match(/Matrícula\s*:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
+    text.match(/(?:Matrícula|Registro\s*\/\s*Termo)\s*(?:n[º°])?\s*:(.*?)(?=\s*RG\s*:)/i)?.[1]
   );
 
-  student.cpf = parseDocuments(text.split(/Nome do Pai:/i)[0]).cpf;
+  const docsAluno = parseDocuments(text.split(/Nome do Pai:/i)[0]);
+  student.rg = docsAluno.rg;
+  student.cpf = docsAluno.cpf;
 
   student.nis = cleanValue(
     text.match(/NIS:\s*(.+?)(?=\s*Data do Venc)/i)?.[1]
@@ -245,38 +261,40 @@ function parseSingleForm(text: string): ParsedStudent {
   student.cor = parseCor(text);
 
   student.nomedopai = toTitleCase(cleanValue(
-    text.match(/Nome do Pai:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
+    text.match(/Nome do Pai:(.*?)(?=\s*RG\s*:)/i)?.[1]
   ) || "");
 
-  const docsPai = parseDocuments(text.match(/Nome do Pai:(.*?)(?=Nome d[ao]\s*Mãe:)/i)?.[1]);
+  const docsPai = parseDocuments(text.match(/Nome do Pai:(.*?)(?=Nome d[ao]\s*Mãe)/i)?.[1]);
   student.rgdopai = docsPai.rg;
   student.cpfdopai = docsPai.cpf;
 
-  student.nomedamae = toTitleCase(cleanValue(
-    text.match(/Nome d[ao]\s*Mãe:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
-  ) || "");
+  // Com mãe biológica e adotiva na ficha, vale a última: é dela o RG/CPF que vem em seguida
+  const secaoMae = text.match(/Nome d[ao]\s*Mãe(?:.*Nome d[ao]\s*Mãe)?[^:]*:(.*?)(?=RESP(?:ONSÁVEL|ONSIVO)?\.?\s*FINANCEIRO)/i)?.[1];
+  student.nomedamae = toTitleCase(cleanValue(secaoMae?.match(/^(.*?)(?=\s*RG\s*:)/i)?.[1]) || "");
 
-  const docsMae = parseDocuments(text.match(/Nome d[ao]\s*Mãe:(.*?)(?=RESP(?:ONSIVO)?\.?\s*FINANCEIRO)/i)?.[1]);
+  const docsMae = parseDocuments(secaoMae);
   student.rgmae = docsMae.rg;
   student.cpfmae = docsMae.cpf;
 
+  const secaoResp = text.match(/RESP(?:ONSÁVEL|ONSIVO)?\.?\s*FINANCEIRO\s*:?(.*?)(?=Possui\s*irm|$)/i)?.[1] ?? "";
   student.responsavelfinanceiro = toTitleCase(cleanValue(
-    text.match(/RESP(?:ONSIVO)?\.?\s*FINANCEIRO\s*:?\s*(.+?)(?=\s*(?:Data de )?Nascimento:)/i)?.[1]
+    secaoResp.match(
+      /^(.*?)(?=\s*(?:[–—(]|\s-\s|(?:Data\s*(?:de\s*)?)?Nasc(?:imento)?\.?\s*:|Filiação\s*:|RG\s*:|$))/i
+    )?.[1]
   ) || "");
 
-  student.datanascimentoresponsavelfin = cleanValue(
-    text.match(/(?<!de )nascimento:\s*(.+?)(?=\s*filiação)/i)?.[1]
-  );
+  student.datanascimentoresponsavelfin =
+    secaoResp.match(/Nasc(?:imento)?\.?\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1];
 
   student.filiacaoresponsavelfin = toTitleCase(cleanValue(
-    text.match(/Filiação:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
+    secaoResp.match(/Filiação:(.*?)(?=\s*RG\s*:)/i)?.[1]
   ) || "");
 
-  const docsResp = parseDocuments(text.match(/Filiação:(.*?)(?=Valor:)/i)?.[1]);
+  const docsResp = parseDocuments(secaoResp);
   student.rgrespfin = docsResp.rg;
   student.cpfrespfin = docsResp.cpf;
 
-  const valorMatch =     text.match(/Valor:\s*R\$\s*([\d.,]+)/i);
+  const valorMatch = text.match(/Valor:\s*(?:R\$)?\s*(\d[\d.,]*)/i);
   if (valorMatch) {
     student.valormensalidade = parseFloat(
       valorMatch[1].replace(/\./g, "").replace(",", ".")
@@ -295,10 +313,10 @@ function parseSingleForm(text: string): ParsedStudent {
   const telefones = [
     { valor: text.match(/Celular do Pai:\s*([\d\s\-().]+)/i)?.[1], nome: student.nomedopai, papel: "Pai" },
     { valor: text.match(/Celular da Mãe:\s*([\d\s\-().]+)/i)?.[1], nome: student.nomedamae, papel: "Mãe" },
-    { valor: text.match(/Telefone fixo\s*\/?\s*Outros:\s*([\d\s\-().]+)/i)?.[1], nome: "", papel: "Outros" },
+    { ...parseOutroTelefone(text), papel: "" },
   ]
     .filter((t) => (t.valor ?? "").replace(/\D/g, "").length >= 8)
-    .map((t) => ({ valor: cleanValue(t.valor), nome: t.nome ? `${t.nome} (${t.papel})` : t.papel }));
+    .map((t) => ({ valor: cleanValue(t.valor), nome: t.nome && t.papel ? `${t.nome} (${t.papel})` : t.nome || t.papel || "Outros" }));
   student.telefone1 = telefones[0]?.valor;
   student.nometelefone1 = telefones[0]?.nome;
   student.telefone2 = telefones[1]?.valor;
@@ -306,9 +324,10 @@ function parseSingleForm(text: string): ParsedStudent {
   student.telefone3 = telefones[2]?.valor;
   student.nometelefone3 = telefones[2]?.nome;
 
-  const enderecoTexto = cleanValue(
-    text.match(/Av\.?\/Rua:\s*(?!CEP:)(.+?)(?=\s*CEP:)/i)?.[1]
-  );
+  const [, rotuloRua, textoRua] =
+    text.match(/(Av\.?\s*\/\s*Rua\s*:?|Avenida\s*:|Rua\s*:)(.*?)(?=\s*CEP\s*:)/i) ?? [];
+  const rua = cleanValue(textoRua);
+  const enderecoTexto = rua && /^Avenida/i.test(rotuloRua) ? `Avenida ${rua}` : rua;
 
   if (enderecoTexto) {
     const { cidade, estado, ...endereco } = separarEndereco(enderecoTexto);
