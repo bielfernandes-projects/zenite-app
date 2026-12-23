@@ -121,6 +121,13 @@ describe("StudentForm (edição)", () => {
       expect(updateMatricula).not.toHaveBeenCalled();
     });
 
+    it.each([null, ""])("salva sem o RG do responsável (%j)", async (rgrespfin) => {
+      get.mockResolvedValue({ ...completo, rgrespfin });
+      renderForm();
+      fireEvent.change(await screen.findByLabelText("Naturalidade"), { target: { value: "Fortaleza" } });
+      await salvar();
+    });
+
     it("não mexe na matrícula quando outros campos mudam", async () => {
       get.mockResolvedValue(completo);
       renderForm();

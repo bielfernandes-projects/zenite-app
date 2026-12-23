@@ -39,7 +39,7 @@ const studentSchema = z.object({
   datanascimento: z.string().min(1, "Campo obrigatório"),
   responsavelfinanceiro: z.string().min(1, "Campo obrigatório"),
   cpfrespfin: z.string().min(1, "Campo obrigatório"),
-  rgrespfin: z.string().min(1, "Campo obrigatório"),
+  rgrespfin: z.string().nullable().optional(),
   logradouro: z.string().min(1, "Campo obrigatório"),
   numero: z.string().min(1, "Campo obrigatório"),
   bairro: z.string().min(1, "Campo obrigatório"),
@@ -577,7 +577,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="rgrespfin">RG *</Label>
+                  <Label htmlFor="rgrespfin">RG</Label>
                   <Input
                     id="rgrespfin"
                     value={rgrespfinVal || ""}
