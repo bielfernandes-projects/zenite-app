@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Sheet,
   SheetContent,
@@ -103,8 +103,21 @@ interface StudentFormProps {
   onSave: () => void;
 }
 
-export function StudentForm({ open, onOpenChange, student, onSave }: StudentFormProps) {
+export function StudentForm({ open, onOpenChange, student: selectedStudent, onSave }: StudentFormProps) {
   const queryClient = useQueryClient();
+  const isEditing = !!selectedStudent;
+
+  // Quem abre o formulário pode ter só os campos da lista; busca o cadastro
+  // completo para não exibir (nem salvar) campos preenchidos como vazios.
+  const { data: student, isFetching: loadingStudent, isError: loadFailed } = useQuery({
+    queryKey: ["aluno-edicao", selectedStudent?.id],
+    queryFn: () => alunosApi.get(selectedStudent!.id),
+    enabled: open && isEditing,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
   const createMutation = useMutation({
     mutationFn: async (data: StudentFormData) => {
@@ -138,6 +151,7 @@ export function StudentForm({ open, onOpenChange, student, onSave }: StudentForm
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["alunos"] });
       queryClient.invalidateQueries({ queryKey: ["matriculas"] });
+      queryClient.invalidateQueries({ queryKey: ["aluno"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       toast.success("Dados atualizados com sucesso!");
       onSave();
@@ -192,7 +206,8 @@ export function StudentForm({ open, onOpenChange, student, onSave }: StudentForm
 
   useEffect(() => {
     setActiveTab("dados");
-    if (student) {
+    if (isEditing) {
+      if (!student) return;
       reset({
         nome: student.nome,
         serie: student.serie,
@@ -258,13 +273,13 @@ export function StudentForm({ open, onOpenChange, student, onSave }: StudentForm
         possuiirmao: false,
       });
     }
-  }, [student, open]);
+  }, [student, isEditing, open]);
 
   const [activeTab, setActiveTab] = useState("dados");
 
   const onSubmit = (data: StudentFormData) => {
-    if (student) {
-      updateMutation.mutate({ id: student.id, data });
+    if (isEditing) {
+      updateMutation.mutate({ id: selectedStudent.id, data });
     } else {
       createMutation.mutate(data);
     }
@@ -309,10 +324,17 @@ export function StudentForm({ open, onOpenChange, student, onSave }: StudentForm
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="text-foreground">
-            {student ? "Editar Aluno" : "Novo Aluno"}
+            {isEditing ? "Editar Aluno" : "Novo Aluno"}
           </SheetTitle>
         </SheetHeader>
 
+        {isEditing && loadingStudent ? (
+          <p className="mt-6 text-sm text-muted-foreground">Carregando dados do aluno...</p>
+        ) : isEditing && (loadFailed || !student) ? (
+          <p className="mt-6 text-sm text-destructive">
+            Não foi possível carregar os dados do aluno. Feche e tente novamente.
+          </p>
+        ) : (
         <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="mt-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
@@ -732,6 +754,7 @@ export function StudentForm({ open, onOpenChange, student, onSave }: StudentForm
             </Button>
           </div>
         </form>
+        )}
       </SheetContent>
     </Sheet>
   );

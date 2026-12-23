@@ -176,8 +176,10 @@ export default function Documents() {
     setLoading(true);
 
     try {
-      const matriculaAtiva = getMatriculaAtiva(selectedStudent as AlunoComMatriculas);
-      const corpo = substituirTags(selectedTemplate.conteudo, selectedStudent, matriculaAtiva);
+      // A lista traz só parte dos campos; o documento precisa do cadastro completo
+      const aluno = await alunosApi.get(selectedStudent.id);
+      const matriculaAtiva = getMatriculaAtiva(aluno);
+      const corpo = substituirTags(selectedTemplate.conteudo, aluno, matriculaAtiva);
       const blob = await gerarDocumentoPDF(selectedTemplate.titulo, corpo, selectedTemplate.titulo_impresso, selectedTemplate.requer_assinatura);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

@@ -32,8 +32,11 @@ export interface ParsedStudent {
   possuiirmao?: boolean;
   nomeirmao?: string;
   telefone1?: string;
+  nometelefone1?: string;
   telefone2?: string;
+  nometelefone2?: string;
   telefone3?: string;
+  nometelefone3?: string;
   logradouro?: string;
   cep?: string;
   cidadetelefone?: string;
@@ -118,7 +121,7 @@ function cleanValue(v: string | undefined): string | undefined {
 }
 
 function toTitleCase(str: string): string {
-  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  return str.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 }
 
 /** Ajusta maiúsculas/minúsculas ao valor usado no app ("1º ano" -> "1º Ano"). */
@@ -181,8 +184,8 @@ function parseCor(text: string): string | undefined {
 /** Lê RG e CPF somente dentro do trecho da pessoa, para não pegar os de outra. */
 function parseDocuments(section: string | undefined): { rg?: string; cpf?: string } {
   return {
-    rg: cleanValue(section?.match(/RG\s*:?\s*(.*?)\s*CPF/i)?.[1]),
-    cpf: cleanValue(section?.match(/CPF\s*:?\s*([\d.]+-?\d+)/i)?.[1]),
+    rg: cleanValue(section?.match(/RG\s*:\s*(.*?)\s*CPF\s*:/i)?.[1]),
+    cpf: cleanValue(section?.match(/CPF\s*:\s*([\d.]+-?\d+)/i)?.[1]),
   };
 }
 
@@ -221,7 +224,7 @@ function parseSingleForm(text: string): ParsedStudent {
   );
 
   student.matriculadocartorio = cleanValue(
-    text.match(/Matrícula\s*:\s*(.+?)(?=\s*RG)/i)?.[1]
+    text.match(/Matrícula\s*:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
   );
 
   student.cpf = parseDocuments(text.split(/Nome do Pai:/i)[0]).cpf;
@@ -237,7 +240,7 @@ function parseSingleForm(text: string): ParsedStudent {
   student.cor = parseCor(text);
 
   student.nomedopai = toTitleCase(cleanValue(
-    text.match(/Nome do Pai:\s*(.+?)(?=\s*RG)/i)?.[1]
+    text.match(/Nome do Pai:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
   ) || "");
 
   const docsPai = parseDocuments(text.match(/Nome do Pai:(.*?)(?=Nome d[ao]\s*Mãe:)/i)?.[1]);
@@ -245,15 +248,15 @@ function parseSingleForm(text: string): ParsedStudent {
   student.cpfdopai = docsPai.cpf;
 
   student.nomedamae = toTitleCase(cleanValue(
-    text.match(/Nome d[ao]\s*Mãe:\s*(.+?)(?=\s*RG)/i)?.[1]
+    text.match(/Nome d[ao]\s*Mãe:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
   ) || "");
 
-  const docsMae = parseDocuments(text.match(/Nome d[ao]\s*Mãe:(.*?)(?=RESP)/i)?.[1]);
+  const docsMae = parseDocuments(text.match(/Nome d[ao]\s*Mãe:(.*?)(?=RESP(?:ONSIVO)?\.?\s*FINANCEIRO)/i)?.[1]);
   student.rgmae = docsMae.rg;
   student.cpfmae = docsMae.cpf;
 
   student.responsavelfinanceiro = toTitleCase(cleanValue(
-    text.match(/RESP(?:ONSIVO)?\.?\s*FINANCEIRO\s*:?\s*(.+?)(?=\s*Nascimento)/i)?.[1]
+    text.match(/RESP(?:ONSIVO)?\.?\s*FINANCEIRO\s*:?\s*(.+?)(?=\s*(?:Data de )?Nascimento:)/i)?.[1]
   ) || "");
 
   student.datanascimentoresponsavelfin = cleanValue(
@@ -261,7 +264,7 @@ function parseSingleForm(text: string): ParsedStudent {
   );
 
   student.filiacaoresponsavelfin = toTitleCase(cleanValue(
-    text.match(/Filiação:\s*(.+?)(?=\s*RG)/i)?.[1]
+    text.match(/Filiação:\s*(.+?)(?=\s*RG\s*:)/i)?.[1]
   ) || "");
 
   const docsResp = parseDocuments(text.match(/Filiação:(.*?)(?=Valor:)/i)?.[1]);
@@ -279,20 +282,24 @@ function parseSingleForm(text: string): ParsedStudent {
     /Possui\s*irmãos?\s*(?:na escola)?\s*\?\s*\(([^)]*)\)\s*sim.*?\(([^)]*)\)\s*não/i
   );
   if (possuiirmaoMatch) {
-    student.possuiirmao = possuiirmaoMatch[2].includes("X");
+    student.possuiirmao = /x/i.test(possuiirmaoMatch[1]);
   }
 
-  student.telefone1 = cleanValue(
-    text.match(/Celular do Pai:\s*([\d\s\-().]+)/i)?.[1]
-  );
-
-  student.telefone2 = cleanValue(
-    text.match(/Celular da Mãe:\s*([\d\s\-().]+)/i)?.[1]
-  );
-
-  student.telefone3 = cleanValue(
-    text.match(/Telefone fixo\s*\/?\s*Outros:\s*([\d\s\-().]+)/i)?.[1]
-  );
+  // Preenche a partir do telefone 1 (o principal), pulando os que estão em branco
+  // ou só com o DDD.
+  const telefones = [
+    { valor: text.match(/Celular do Pai:\s*([\d\s\-().]+)/i)?.[1], nome: student.nomedopai, papel: "Pai" },
+    { valor: text.match(/Celular da Mãe:\s*([\d\s\-().]+)/i)?.[1], nome: student.nomedamae, papel: "Mãe" },
+    { valor: text.match(/Telefone fixo\s*\/?\s*Outros:\s*([\d\s\-().]+)/i)?.[1], nome: "", papel: "Outros" },
+  ]
+    .filter((t) => (t.valor ?? "").replace(/\D/g, "").length >= 8)
+    .map((t) => ({ valor: cleanValue(t.valor), nome: t.nome ? `${t.nome} (${t.papel})` : t.papel }));
+  student.telefone1 = telefones[0]?.valor;
+  student.nometelefone1 = telefones[0]?.nome;
+  student.telefone2 = telefones[1]?.valor;
+  student.nometelefone2 = telefones[1]?.nome;
+  student.telefone3 = telefones[2]?.valor;
+  student.nometelefone3 = telefones[2]?.nome;
 
   student.logradouro = cleanValue(
     text.match(/Av\.?\/Rua:\s*(?!CEP:)(.+?)(?=\s*CEP:)/i)?.[1]

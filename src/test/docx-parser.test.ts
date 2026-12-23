@@ -116,6 +116,37 @@ describe("docxParser: documentos", () => {
   });
 });
 
+describe("docxParser: nomes, telefones e irmãos", () => {
+  it("não corta nomes que contêm 'Nascimento' ou 'rg'", async () => {
+    const s = await parseFicha((x) =>
+      x.split("GERARDO DUARTE DE NEGREIROS").join("JORGE SANTOS DO NASCIMENTO").split("LAIZ FONTENELE RODRIGUES").join("VIRGINIA ÁVILA")
+    );
+    expect(s.nomedopai).toBe("Jorge Santos Do Nascimento");
+    expect(s.responsavelfinanceiro).toBe("Jorge Santos Do Nascimento");
+    expect(s.nomedamae).toBe("Virginia Ávila");
+    expect(s.rgdopai).toBe("01376T CNTR CE");
+  });
+
+  it("identifica de quem é o telefone e ignora só o DDD", async () => {
+    const s = await parseFicha();
+    expect(s.telefone1).toBe("(85) 99774.5447");
+    expect(s.nometelefone1).toBe("Gerardo Duarte De Negreiros (Pai)");
+    expect(s.telefone2).toBeUndefined();
+  });
+
+  it("usa o telefone da mãe como principal quando o pai não tem", async () => {
+    const s = await parseFicha((x) =>
+      x.split("(85) 99774.5447").join("").split("85)</w:t>").join("85) 98888.7777</w:t>")
+    );
+    expect(s.telefone1).toBe("(85) 98888.7777");
+    expect(s.nometelefone1).toBe("Laiz Fontenele Rodrigues (Mãe)");
+  });
+
+  it("lê a opção marcada em 'Possui irmãos'", async () => {
+    expect((await parseFicha()).possuiirmao).toBe(false); // ( ) sim  ( X ) não
+  });
+});
+
 describe("docxParser: demais campos", () => {
   it("continua lendo a ficha real", async () => {
     expect(await parseFicha()).toMatchObject({
@@ -139,6 +170,8 @@ describe("docxParser: demais campos", () => {
     const s = await parseBytes(bytes);
     expect(s.logradouro).toBe("RUA EXEMPLO, 123");
     expect(s.cor).toBe("Não declarada");
+    expect(s.responsavelfinanceiro).toBe("Nome Do Responsável");
+    expect(s.possuiirmao).toBe(false);
     expect(s.matriculas).toHaveLength(2);
     expect(getCurrentEnrollment(s)).toMatchObject({ serie: "2º Ano", ano: 2025, turno: "Manhã" });
   });
