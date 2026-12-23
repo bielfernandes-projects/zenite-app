@@ -25,4 +25,3 @@ export const APP_NAME = "Zenite";
 export const APP_FULL_NAME = `${APP_NAME} — ${SCHOOL_NAME}`;
 
 export const CURRENT_YEAR = new Date().getFullYear();
-export const YEAR_RANGE = Array.from({ length: 4 }, (_, i) => (CURRENT_YEAR - 3 + i).toString());

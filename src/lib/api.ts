@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
-import { CURRENT_YEAR, GRADES } from "@/lib/constants";
+import { GRADES } from "@/lib/constants";
 
 export interface Aluno {
   id: string;
@@ -61,14 +61,6 @@ export interface Aluno {
   atualizado_em?: string;
 }
 
-export interface DashboardMetrics {
-  total_alunos_ativos: number;
-  alunos_inadimplentes: number;
-  alunos_manhã: number;
-  alunos_tarde: number;
-  por_serie: { serie: string; count: number }[];
-}
-
 const ALUNOS_LIST_FIELDS = "id, nome, genero, serie, turno, situacao, status, ano_letivo, responsavelfinanceiro, nomedamae, telefone1, telefone2, telefone3, telefone_principal, criado_em, atualizado_em";
 const MATRICULAS_LIST_FIELDS = "id, aluno_id, ano_letivo, serie, turno, status, data_matricula, created_at";
 
@@ -124,26 +116,8 @@ export const alunosApi = {
 };
 
 export const dashboardApi = {
-  getMetrics: async () => {
-    const { data, error } = await supabase.rpc("dashboard_metrics", { p_ano_letivo: CURRENT_YEAR });
-    if (error) throw error;
-    const row = (data as Array<{ total_ativos: number; total_manha: number; total_tarde: number }> | null)?.[0];
-
-    const { data: porSerieData, error: porSerieError } = await supabase.rpc("dashboard_por_serie", { p_ano_letivo: CURRENT_YEAR });
-    if (porSerieError) throw porSerieError;
-    const porSerie = (porSerieData as Array<{ serie: string; qtd: number }> | null) || [];
-
-    return {
-      total_alunos_ativos: row?.total_ativos ?? 0,
-      alunos_inadimplentes: 0,
-      alunos_manhã: row?.total_manha ?? 0,
-      alunos_tarde: row?.total_tarde ?? 0,
-      por_serie: porSerie.map((r) => ({ serie: r.serie, count: Number(r.qtd) })),
-    } as DashboardMetrics;
-  },
-
-  getGeneroSerieTurno: async () => {
-    const { data, error } = await supabase.rpc("dashboard_genero_serie_turno", { p_ano_letivo: CURRENT_YEAR });
+  getGeneroSerieTurno: async (anoLetivo: number) => {
+    const { data, error } = await supabase.rpc("dashboard_genero_serie_turno", { p_ano_letivo: anoLetivo });
     if (error) throw error;
     return (data as Array<{
       serie: string;

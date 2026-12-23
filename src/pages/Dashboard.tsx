@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Users, GraduationCap, Sun, Sunset, TrendingUp, ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { dashboardApi, matriculasApi, Matricula } from "@/lib/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { dashboardApi, matriculasApi } from "@/lib/api";
 import {
   BarChart,
   Bar,
@@ -15,14 +16,14 @@ import {
   Legend,
 } from "recharts";
 import { Loader2 } from "lucide-react";
-import { GRADES, SHIFTS, YEAR_RANGE, CURRENT_YEAR } from "@/lib/constants";
+import { GRADES, SHIFTS, CURRENT_YEAR } from "@/lib/constants";
+
+const ALL_SHIFTS = "todos";
 
 export default function Dashboard() {
-  const { data: metrics, isLoading, error } = useQuery({
-    queryKey: ["dashboard-metrics"],
-    queryFn: () => dashboardApi.getMetrics(),
-    refetchOnMount: "always",
-  });
+  const [year, setYear] = useState(CURRENT_YEAR);
+  const [shift, setShift] = useState(ALL_SHIFTS);
+  const inShift = (turno: string) => shift === ALL_SHIFTS || turno === shift;
 
   const { data: matriculas } = useQuery({
     queryKey: ["matriculas", "all"],
@@ -30,61 +31,51 @@ export default function Dashboard() {
     refetchOnMount: "always",
   });
 
-  const { data: generoRows = [] } = useQuery({
-    queryKey: ["dashboard-genero-serie-turno"],
-    queryFn: () => dashboardApi.getGeneroSerieTurno(),
+  // Alunos ativos do ano, por série, turno e gênero: base de todos os números abaixo.
+  const { data: yearRows = [], isLoading, error } = useQuery({
+    queryKey: ["dashboard-genero-serie-turno", year],
+    queryFn: () => dashboardApi.getGeneroSerieTurno(year),
     refetchOnMount: "always",
   });
 
-  const enrollmentByYear = useMemo(() => {
-    const data = YEAR_RANGE.map((year) => ({ name: year, total: 0 }));
-    ((matriculas ?? []) as Matricula[]).forEach((m) => {
-      if (m.status !== "Ativo" && m.status !== "Concluído") return;
-      const yearStr = m.ano_letivo?.toString();
-      if (yearStr && YEAR_RANGE.includes(yearStr)) {
-        const entry = data.find((d) => d.name === yearStr);
-        if (entry) entry.total += 1;
-      }
-    });
-    return data;
-  }, [matriculas]);
+  const generoRows = yearRows.filter((r) => inShift(r.turno));
+  const countStudents = (rows: typeof yearRows) =>
+    rows.reduce((sum, r) => sum + Number(r.masculino) + Number(r.feminino) + Number(r.nao_informado), 0);
+  const activeStudents = countStudents(generoRows);
+  const yearActive = countStudents(yearRows);
+  const morningCount = countStudents(yearRows.filter((r) => r.turno === "Manhã"));
+  const afternoonCount = countStudents(yearRows.filter((r) => r.turno === "Tarde"));
 
-  const activeStudents = metrics?.total_alunos_ativos || 0;
-  const morningCount = metrics?.alunos_manhã || 0;
-  const afternoonCount = metrics?.alunos_tarde || 0;
+  const years = [...new Set([CURRENT_YEAR, ...(matriculas ?? []).map((m) => m.ano_letivo)])].sort((a, b) => b - a);
+
+  const lastYear = Math.max(CURRENT_YEAR, year);
+  const enrollmentByYear = [3, 2, 1, 0].map((n) => ({
+    name: String(lastYear - n),
+    total: (matriculas ?? []).filter((m) => m.ano_letivo === lastYear - n && m.status === "Ativo" && inShift(m.turno)).length,
+  }));
 
   const seriesOrder = GRADES;
   const turnoLabel: Record<string, string> = { Manhã: "M", Tarde: "T" };
 
-  const gradeDistribution = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const r of generoRows) {
-      map.set(r.serie, (map.get(r.serie) || 0) + Number(r.masculino) + Number(r.feminino) + Number(r.nao_informado));
-    }
-    return seriesOrder
-      .map((serie) => ({ serie, count: map.get(serie) || 0 }))
-      .filter((g) => g.count > 0);
-  }, [generoRows, seriesOrder]);
+  const gradeDistribution = seriesOrder
+    .map((serie) => ({ serie, count: countStudents(generoRows.filter((r) => r.serie === serie)) }))
+    .filter((g) => g.count > 0);
 
   // Todas as matrículas do ano, inclusive de quem saiu durante ele.
-  const yearEnrollments = matriculas?.filter((m) => m.ano_letivo === CURRENT_YEAR).length ?? "—";
+  const yearEnrollments = matriculas?.filter((m) => m.ano_letivo === year && inShift(m.turno)).length ?? "—";
 
-  const activeTrend = useMemo(() => {
-    const current = enrollmentByYear[enrollmentByYear.length - 1]?.total ?? 0;
-    const previous = enrollmentByYear[enrollmentByYear.length - 2]?.total ?? 0;
-    if (previous === 0) return null;
-    return Math.round(((current - previous) / previous) * 100);
-  }, [enrollmentByYear]);
-
+  // Ano futuro ainda está em matrícula: comparar com o anterior mostraria uma queda falsa.
   const enrollmentTrend = useMemo(() => {
-    if (enrollmentByYear.length < 2) return null;
-    const current = enrollmentByYear[enrollmentByYear.length - 1]?.total ?? 0;
-    const previous = enrollmentByYear[enrollmentByYear.length - 2]?.total ?? 0;
+    if (year > CURRENT_YEAR) return null;
+    const total = (y: number) =>
+      (matriculas ?? []).filter(
+        (m) => m.ano_letivo === y && m.status === "Ativo" && (shift === ALL_SHIFTS || m.turno === shift)
+      ).length;
+    const previous = total(year - 1);
     if (previous === 0) return null;
-    return Math.round(((current - previous) / previous) * 100);
-  }, [enrollmentByYear]);
-
-  const turnosOrder = SHIFTS;
+    return Math.round(((total(year) - previous) / previous) * 100);
+  }, [matriculas, year, shift]);
+  const activeTrend = enrollmentTrend;
 
   const posicaoSerie = (serie: string) => (seriesOrder as readonly string[]).indexOf(serie);
   const genderBySerieTurno = [...generoRows]
@@ -104,31 +95,59 @@ export default function Dashboard() {
 
   const hasNaoInformado = genderBySerieTurno.some((item) => item.naoInformado > 0);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+  const header = (
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-slide-up">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+        <p className="text-muted-foreground">
+          Visão geral do ano letivo de {year}
+          {shift !== ALL_SHIFTS && `, turno da ${shift}`}
+        </p>
       </div>
-    );
-  }
+      <div className="flex gap-3">
+        <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+          <SelectTrigger className="w-28 bg-card" aria-label="Ano letivo">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map((y) => (
+              <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={shift} onValueChange={setShift}>
+          <SelectTrigger className="w-44 bg-card" aria-label="Turno">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_SHIFTS}>Todos os turnos</SelectItem>
+            {SHIFTS.map((t) => (
+              <SelectItem key={t} value={t}>{t}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
 
-  if (error) {
+  if (isLoading || error) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <p className="text-destructive">Erro ao carregar dados do dashboard.</p>
+      <div className="space-y-8">
+        {header}
+        <div className="flex items-center justify-center min-h-[400px]">
+          {isLoading ? (
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          ) : (
+            <p className="text-destructive">Erro ao carregar dados do dashboard.</p>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="space-y-2 animate-slide-up">
-        <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Visão geral do ano letivo de {CURRENT_YEAR}
-        </p>
-      </div>
+      {header}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -160,7 +179,7 @@ export default function Dashboard() {
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              de {yearEnrollments} matriculados em {CURRENT_YEAR}
+              de {yearEnrollments} matriculados em {year}
             </p>
           </CardContent>
         </Card>
@@ -169,7 +188,7 @@ export default function Dashboard() {
         <Card className="stat-card border-none shadow-lg hover:shadow-xl transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.1s' }}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Matrículas em {CURRENT_YEAR}
+              Matrículas em {year}
             </CardTitle>
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-md">
               <GraduationCap className="h-5 w-5 text-primary-foreground" />
@@ -199,6 +218,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Morning Shift Card */}
+        {inShift("Manhã") && (
         <Card className="stat-card border-none shadow-lg hover:shadow-xl transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.2s' }}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -217,14 +237,16 @@ export default function Dashboard() {
               <div
                 className="h-full bg-gradient-to-r from-[#EF7F2D] to-[#D96518] rounded-full transition-all duration-500"
                 style={{
-                  width: activeStudents > 0 ? `${(morningCount / activeStudents) * 100}%` : '0%',
+                  width: yearActive > 0 ? `${(morningCount / yearActive) * 100}%` : '0%',
                 }}
               />
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Afternoon Shift Card */}
+        {inShift("Tarde") && (
         <Card className="stat-card border-none shadow-lg hover:shadow-xl transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.3s' }}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -243,12 +265,13 @@ export default function Dashboard() {
               <div
                 className="h-full bg-gradient-to-r from-[#EF7F2D] to-[#D96518] rounded-full transition-all duration-500"
                 style={{
-                  width: activeStudents > 0 ? `${(afternoonCount / activeStudents) * 100}%` : '0%',
+                  width: yearActive > 0 ? `${(afternoonCount / yearActive) * 100}%` : '0%',
                 }}
               />
             </div>
           </CardContent>
         </Card>
+        )}
       </div>
 
       {/* Charts Grid */}
@@ -260,7 +283,7 @@ export default function Dashboard() {
               Por Série
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              Distribuição de alunos ativos ({CURRENT_YEAR})
+              Distribuição de alunos ativos ({year})
             </p>
           </CardHeader>
           <CardContent className="pt-6">
@@ -310,7 +333,7 @@ export default function Dashboard() {
                   Alunos por Gênero, Série e Turno
                 </CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Distribuição de alunos e alunas ativos ({CURRENT_YEAR})
+                  Distribuição de alunos e alunas ativos ({year})
                 </p>
               </div>
             </div>
