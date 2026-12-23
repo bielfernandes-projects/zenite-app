@@ -28,6 +28,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
+import { produtoAtendeSerie } from "@/lib/constants";
 import { alunosApi, produtosApi, recibosApi, Aluno, AlunoComMatriculas, getMatriculaAtiva, VendaItem, formatarDataExtenso } from "@/lib/api";
 import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
 import jsPDF from "jspdf";
@@ -78,13 +79,7 @@ export default function Sales() {
   const produtosVisiveis = useMemo(() => {
     let list = produtos.filter((p) => p.status === "Ativo");
     if (serieDoAluno) {
-      list = list.filter(
-        (p) =>
-          !p.serie_aplicavel ||
-          p.serie_aplicavel === "" ||
-          p.serie_aplicavel.toLowerCase() === "nenhuma" ||
-          p.serie_aplicavel === serieDoAluno
-      );
+      list = list.filter((p) => produtoAtendeSerie(p.serie_aplicavel, serieDoAluno));
     }
     return list;
   }, [produtos, serieDoAluno]);

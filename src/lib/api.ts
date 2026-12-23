@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
-import { CURRENT_YEAR } from "@/lib/constants";
+import { CURRENT_YEAR, GRADES } from "@/lib/constants";
 
 export interface Aluno {
   id: string;
@@ -703,12 +703,11 @@ export async function gerarFichaAlunoPDF(aluno: Aluno, matriculas: Matricula[]):
   doc.text("Histórico de Matrícula", margin, y);
   y += 10;
 
-  const grades = ["1º Ano", "2º Ano", "3º Ano", "4º Ano", "5º Ano"];
   const colWidths = [25, 35, 30, 40, 30];
   const headers = ["Série", "Ano Letivo", "Turno", "Data Matrícula", "Status"];
   const tableX = margin;
 
-  const matriculaBySerie = new Map(matriculas.map((m) => [m.serie, m]));
+  const matriculaBySerie = new Map<string, Matricula>(matriculas.map((m) => [m.serie, m]));
 
   const drawTableHeader = (yy: number) => {
     doc.setFont("helvetica", "bold");
@@ -726,7 +725,7 @@ export async function gerarFichaAlunoPDF(aluno: Aluno, matriculas: Matricula[]):
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  for (const grade of grades) {
+  for (const grade of GRADES) {
     if (y > pageHeight - 30) {
       doc.addPage();
       y = margin;

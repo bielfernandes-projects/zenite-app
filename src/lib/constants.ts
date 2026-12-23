@@ -1,4 +1,14 @@
-export const GRADES = ["1º Ano", "2º Ano", "3º Ano", "4º Ano", "5º Ano"] as const;
+export const GRADES = [
+  "Infantil III", "Infantil IV", "Infantil V",
+  "1º Ano", "2º Ano", "3º Ano", "4º Ano", "5º Ano",
+] as const;
+
+/** Produto sem série vale para todos; "Educação Infantil" vale para qualquer turma do Infantil. */
+export function produtoAtendeSerie(serieAplicavel?: string | null, serieAluno?: string | null): boolean {
+  if (!serieAplicavel || serieAplicavel.toLowerCase() === "nenhuma") return true;
+  if (serieAplicavel === "Educação Infantil") return !!serieAluno?.startsWith("Infantil");
+  return serieAplicavel === serieAluno;
+}
 
 export const SHIFTS = ["Manhã", "Tarde"] as const;
 

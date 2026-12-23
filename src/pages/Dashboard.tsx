@@ -86,9 +86,11 @@ export default function Dashboard() {
 
   const turnosOrder = SHIFTS;
 
-  const genderBySerieTurno = generoRows
+  const posicaoSerie = (serie: string) => (seriesOrder as readonly string[]).indexOf(serie);
+  const genderBySerieTurno = [...generoRows]
+    .sort((a, b) => a.turno.localeCompare(b.turno) || posicaoSerie(a.serie) - posicaoSerie(b.serie))
     .map((r) => {
-      const shortSerie = r.serie.replace("º Ano", "º");
+      const shortSerie = r.serie.replace("º Ano", "º").replace("Infantil", "Inf.");
       const turno = turnoLabel[r.turno] || r.turno;
       return {
         name: `${shortSerie}-${turno}`,

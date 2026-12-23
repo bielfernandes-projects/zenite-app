@@ -35,6 +35,9 @@ type ProductFormData = z.infer<typeof productSchema>;
 
 const series = [
   "Educação Infantil",
+  "Infantil III",
+  "Infantil IV",
+  "Infantil V",
   "1º Ano",
   "2º Ano",
   "3º Ano",
