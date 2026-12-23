@@ -7,7 +7,8 @@ export function maskCPF(value: string): string {
 }
 
 export function maskRG(value: string): string {
-  return value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12);
+  // Inclui o órgão emissor, ex.: "2007001234567 SSP-CE"
+  return value.replace(/[^a-zA-Z0-9 .\-/]/g, "").slice(0, 30);
 }
 
 export function maskCEP(value: string): string {
