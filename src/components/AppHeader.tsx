@@ -75,8 +75,8 @@ export function AppHeader() {
     <header className="h-16 flex items-center justify-between border-b px-6 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2.5 mr-2">
-          <img src="/logo.png" alt="Logo" className="h-8 w-8 rounded-lg object-cover" />
-          <span className="text-sm font-bold text-[#01182C] whitespace-nowrap">I. I. Tia Neuma</span>
+          <img src="/logo.png" alt="Logo" className="h-12 w-12 rounded-lg object-contain" />
+          <span className="text-xl font-bold text-[#01182C] whitespace-nowrap">Tia Neuma</span>
         </div>
         <Separator orientation="vertical" className="h-6" />
         <nav className="flex items-center gap-2 text-sm">

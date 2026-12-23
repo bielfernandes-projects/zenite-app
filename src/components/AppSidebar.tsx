@@ -12,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarFooter,
+  SidebarHeader,
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -109,6 +110,16 @@ export function AppSidebar() {
         if (!hovered && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
+      <SidebarHeader className="h-16 shrink-0 justify-center overflow-hidden px-3">
+        <div className={`flex items-center gap-2.5 ${fadeText}`}>
+          <img src="/logo.png" alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-0.5" />
+          <p className="text-[15px] font-semibold leading-tight text-white">
+            Instituto Infantil
+            <br />
+            Tia Neuma
+          </p>
+        </div>
+      </SidebarHeader>
       <SidebarContent className="py-4 flex flex-col justify-center overflow-x-hidden">
         <NavGroup items={items} />
         <SidebarSeparator className="mx-4" />
@@ -132,7 +143,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className={`text-xs text-sidebar-foreground/60 text-center ${fadeText}`}>v1.0.0</div>
+        <div className={`text-xs text-sidebar-foreground/60 text-center ${fadeText}`}>Zenite v1.0.0</div>
       </SidebarFooter>
     </Sidebar>
   );

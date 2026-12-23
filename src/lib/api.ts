@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { LOGO_ESCOLA_BASE64, ASSINATURA_BASE64 } from "@/lib/assets";
+import { LOGO_ESCOLA_BASE64 } from "@/lib/assets";
 import { GRADES } from "@/lib/constants";
 
 export interface Aluno {
@@ -304,8 +304,13 @@ export interface TemplateDocumento {
   status: "Ativo" | "Inativo";
   titulo_impresso?: string;
   requer_assinatura?: boolean;
+  /** Papel timbrado da escola no topo. */
+  cabecalho?: boolean;
+  rodape?: string;
   created_at?: string;
 }
+
+export type DadosDoModelo = Omit<TemplateDocumento, "id" | "created_at">;
 
 export const templatesApi = {
   list: async () => {
@@ -337,7 +342,7 @@ export const templatesApi = {
     return data as TemplateDocumento;
   },
 
-  create: async (template: { titulo: string; conteudo: string; status: string; titulo_impresso?: string; requer_assinatura?: boolean }) => {
+  create: async (template: DadosDoModelo) => {
     const { data, error } = await supabase
       .from("templates_documentos")
       .insert(template)
@@ -367,15 +372,6 @@ export const templatesApi = {
   },
 };
 
-export function formatarDataExtenso(): string {
-  const meses = [
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-  ];
-  const hoje = new Date();
-  return `Fortaleza, ${hoje.getDate()} de ${meses[hoje.getMonth()]} de ${hoje.getFullYear()}`;
-}
-
 function safe(valor: string | null | undefined): string {
   return valor && valor.trim() ? valor : "Não informado";
 }
@@ -385,209 +381,6 @@ function formatarData(d: string | null | undefined): string {
   const date = new Date(d + "T12:00:00");
   if (isNaN(date.getTime())) return "Não informado";
   return date.toLocaleDateString("pt-BR");
-}
-
-export function substituirTags(conteudo: string, aluno: Aluno, matriculaAtiva?: Matricula | null): string {
-  const tags: Record<string, string> = {
-    "{{nome_aluno}}": safe(aluno.nome),
-    "{{data_nascimento}}": formatarData(aluno.datanascimento),
-    "{{serie_aluno}}": safe(matriculaAtiva?.serie || aluno.serie),
-    "{{turno_aluno}}": safe(matriculaAtiva?.turno || aluno.turno),
-    "{{nome_pai}}": safe(aluno.nomedopai),
-    "{{nome_mae}}": safe(aluno.nomedamae),
-    "{{responsavel}}": safe(aluno.responsavelfinanceiro || aluno.nomedamae),
-    "{{cpf_responsavel}}": safe(aluno.cpfrespfin),
-    "{{ano_letivo}}": matriculaAtiva?.ano_letivo ? String(matriculaAtiva.ano_letivo) : "Não informado",
-    "{{data_atual}}": formatarDataExtenso(),
-  };
-
-  let resultado = conteudo;
-  for (const [tag, valor] of Object.entries(tags)) {
-    resultado = resultado.replace(new RegExp(tag.replace(/[{}]/g, "\\$&"), "g"), valor);
-  }
-  return resultado;
-}
-
-interface TextSegment {
-  text: string;
-  bold: boolean;
-  italic: boolean;
-  underline: boolean;
-}
-
-function parseStyledText(text: string): TextSegment[] {
-  const segments: TextSegment[] = [];
-  const tagRegex = /<(\/?)([biu])>/gi;
-  let lastIndex = 0;
-  let bold = false;
-  let italic = false;
-  let underline = false;
-  let match: RegExpExecArray | null;
-
-  while ((match = tagRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      segments.push({ text: text.slice(lastIndex, match.index), bold, italic, underline });
-    }
-    const isClosing = match[1] === "/";
-    const tag = match[2].toLowerCase();
-    if (tag === "b") bold = !isClosing;
-    else if (tag === "i") italic = !isClosing;
-    else if (tag === "u") underline = !isClosing;
-    lastIndex = tagRegex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    segments.push({ text: text.slice(lastIndex), bold, italic, underline });
-  }
-
-  return segments.filter((s) => s.text.length > 0);
-}
-
-function renderFormattedParagraph(
-  doc: ReturnType<typeof import("jspdf").default>,
-  text: string,
-  startY: number,
-  margin: number,
-  maxWidth: number,
-  pageHeight: number,
-): number {
-  const segments = parseStyledText(text);
-  let x = margin;
-  let y = startY;
-  const lineHeight = 7;
-
-  for (const seg of segments) {
-    if (!seg.text) continue;
-
-    const style =
-      seg.bold && seg.italic
-        ? "bolditalic"
-        : seg.bold
-          ? "bold"
-          : seg.italic
-            ? "italic"
-            : "normal";
-
-    doc.setFont("helvetica", style);
-
-    const parts = seg.text.split(/(\s+)/);
-
-    for (const part of parts) {
-      if (part === "") continue;
-
-      const partWidth = doc.getTextWidth(part);
-
-      if (x + partWidth > margin + maxWidth && x > margin) {
-        y += lineHeight;
-        x = margin;
-      }
-
-      if (y > pageHeight - 60) {
-        doc.addPage();
-        y = margin;
-      }
-
-      doc.text(part, x, y);
-
-      if (seg.underline) {
-        doc.setLineWidth(0.3);
-        doc.line(x, y + 1, x + partWidth, y + 1);
-      }
-
-      x += partWidth;
-    }
-  }
-
-  return y + lineHeight;
-}
-
-export async function gerarDocumentoPDF(titulo: string, corpo: string, tituloImpresso?: string, requerAssinatura: boolean = true): Promise<Blob> {
-  const { default: jsPDF } = await import("jspdf");
-  const doc = new jsPDF();
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
-  const maxWidth = pageWidth - margin * 2;
-  const cx = pageWidth / 2;
-
-  const textX = 65;
-
-  if (LOGO_ESCOLA_BASE64) {
-    doc.addImage(LOGO_ESCOLA_BASE64, "PNG", 15, 15, 45, 30);
-  }
-
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("INSTITUTO INFANTIL TIA NEUMA", textX, 19);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text("Educação Infantil e Ensino Fundamental I", textX, 24);
-
-  doc.setFontSize(10);
-  doc.text("Rua: Alameda Ana Elisa, 133, Quadra 2, Cidade 2000 - Fortaleza-CE", textX, 29);
-
-  doc.text("Telefone: (85) 3212.1112", textX, 34);
-  doc.text("WhatsApp: (85) 9 9292-5662", textX + 45, 34);
-
-  doc.text("E-mail: institutotianeuma@gmail.com", textX, 39);
-
-  doc.text("INEP: 23075112", textX, 44);
-  doc.text("CNPJ: 05.813.399.0001-43", textX + 45, 44);
-
-  doc.text("Site: www.escolatianeuma.com.br", textX, 49);
-
-  let y = 65;
-
-  const tituloDoc = (tituloImpresso || titulo).toUpperCase();
-
-  doc.setFontSize(16);
-  doc.setFont("helvetica", "bold");
-  doc.text(tituloDoc, cx, y, { align: "center" });
-  y += 15;
-
-  doc.setFontSize(12);
-  doc.setFont("helvetica", "normal");
-
-  const paragrafos = corpo.split(/\r?\n/);
-
-  for (const paragrafo of paragrafos) {
-    if (paragrafo.trim() === "") {
-      y += 6;
-    } else {
-      if (y > pageHeight - 60) {
-        doc.addPage();
-        y = margin;
-      }
-      y = renderFormattedParagraph(doc, paragrafo, y, margin, maxWidth, pageHeight) + 2;
-    }
-  }
-
-  y += 15;
-
-  doc.text(formatarDataExtenso(), pageWidth - margin, y, { align: "right" });
-
-  if (requerAssinatura) {
-    y += 25;
-
-    if (ASSINATURA_BASE64) {
-      doc.addImage(ASSINATURA_BASE64, "PNG", cx - 20, y, 40, 20);
-      y += 24;
-    }
-
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "bold");
-    doc.text("Vicente Herbet Fernandes Evangelista", cx, y, { align: "center" });
-    y += 6;
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "normal");
-    doc.text("Diretor Pedagógico", cx, y, { align: "center" });
-  }
-
-  void logOperacao("PDF_GENERATED", "templates_documentos", titulo, { titulo_impresso: tituloImpresso });
-
-  return doc.output("blob");
 }
 
 export async function gerarFichaAlunoPDF(aluno: Aluno, matriculas: Matricula[]): Promise<Blob> {
