@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, UserRole } from "@/contexts/AuthContext";
 import { PERFIS } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
@@ -9,7 +10,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -22,6 +23,24 @@ export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (role === "pendente") {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="text-center space-y-4 max-w-md">
+          <h1 className="text-2xl font-bold text-foreground">Conta aguardando liberação</h1>
+          <p className="text-muted-foreground">
+            Sua conta foi criada, mas a Direção ainda precisa definir o seu perfil. Avise a Direção que você está
+            aguardando, com o e-mail {user.email}.
+          </p>
+          <div className="flex justify-center gap-3">
+            <Button onClick={() => window.location.reload()}>Verificar de novo</Button>
+            <Button variant="outline" onClick={() => signOut()}>Sair</Button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (roles && roles.length > 0 && !roles.includes(role)) {
