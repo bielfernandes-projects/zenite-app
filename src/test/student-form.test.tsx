@@ -15,6 +15,8 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   alunosApi: { get, update: updateAluno },
   matriculasApi: { create: createMatricula, update: updateMatricula },
 }));
+const auth = vi.hoisted(() => ({ role: "funcionario" }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 // A lista de alunos traz só parte dos campos
@@ -136,5 +138,31 @@ describe("StudentForm (edição)", () => {
       expect(createMatricula).not.toHaveBeenCalled();
       expect(updateMatricula).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("StudentForm: valores financeiros", () => {
+  const completo = {
+    ...daLista, genero: "Feminino", datanascimento: "2019-05-01", responsavelfinanceiro: "Maria", telefone1: "(85) 99999-0000",
+    cep: "60191-156", logradouro: "Rua A", numero: "1", bairro: "Papicu", cidadetelefone: "Fortaleza", estadotelefone: "CE",
+    cpfrespfin: "111.444.777-35", nometelefone1: "Maria", datadamatricula: "2026-01-06", valormensalidade: 490, datadovencimento: 5, matriculas: [],
+  };
+  beforeEach(() => { updateAluno.mockReset().mockResolvedValue(completo); get.mockReset().mockResolvedValue(completo); });
+  afterEach(() => { auth.role = "funcionario"; });
+
+  it("ficam escondidos para funcionário, sem se perder ao salvar", async () => {
+    renderForm();
+    await screen.findByDisplayValue("Aluno Teste");
+    expect(screen.queryByLabelText("Mensalidade (R$)")).toBeNull();
+    expect(screen.queryByLabelText("Dia Vencimento")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /salvar|atualizar/i }));
+    await waitFor(() => expect(updateAluno).toHaveBeenCalled());
+    expect(updateAluno.mock.calls[0][1]).toMatchObject({ valormensalidade: 490, datadovencimento: 5 });
+  });
+
+  it("aparecem para admin", async () => {
+    auth.role = "admin";
+    renderForm();
+    expect(await screen.findByLabelText("Mensalidade (R$)")).toBeInTheDocument();
   });
 });

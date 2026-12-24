@@ -40,9 +40,9 @@ function AppRoutes() {
                 <Route path="/documentos" element={<Documents />} />
                 <Route path="/importar" element={<ImportStudents />} />
                 <Route path="/perfil" element={<Profile />} />
-                <Route path="/financeiro/mensalidades" element={<Mensalidades />} />
-                <Route path="/financeiro/produtos" element={<Products />} />
-                <Route path="/financeiro/vendas" element={<Sales />} />
+                <Route path="/financeiro/mensalidades" element={<ProtectedRoute roles={["admin"]}><Mensalidades /></ProtectedRoute>} />
+                <Route path="/financeiro/produtos" element={<ProtectedRoute roles={["admin"]}><Products /></ProtectedRoute>} />
+                <Route path="/financeiro/vendas" element={<ProtectedRoute roles={["admin"]}><Sales /></ProtectedRoute>} />
                 <Route
                   path="/admin/usuarios"
                   element={

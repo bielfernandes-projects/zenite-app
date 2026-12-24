@@ -9,6 +9,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   alunosApi: { list },
 }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ role: "funcionario" }) }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 const matricula = (ano_letivo: number, serie: string) => ({ ano_letivo, serie, turno: "Tarde", status: "Ativo" });

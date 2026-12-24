@@ -46,8 +46,16 @@ describe("calcularDisciplina", () => {
     expect(r).toMatchObject({ media: 7.5, completo: true, situacao: "Aprovado" });
   });
 
-  it("arredonda para cima no meio: 6,95 vira 7,0 e aprova", () => {
-    expect(calc(ano("port", [6.9, 6.9, 7, 7]))).toMatchObject({ media: 7, situacao: "Aprovado" });
+  it.each([
+    [7, 7], [7.1, 7], [7.2, 7], [7.3, 7.5], [7.4, 7.5], [7.5, 7.5], [7.6, 7.5], [7.7, 7.5], [7.8, 8], [7.9, 8], [10, 10], [0.2, 0],
+  ])("média final %s vira %s", (exata, final) => {
+    expect(calc(ano("port", [exata, exata, exata, exata])).media).toBe(final);
+  });
+
+  it("no meio exato, sobe: 7,25 vira 7,5 e 6,75 vira 7,0, que aprova", () => {
+    expect(calc(ano("port", [7.2, 7.3, 7.2, 7.3])).media).toBe(7.5);
+    expect(calc(ano("port", [6.7, 6.8, 6.7, 6.8]))).toMatchObject({ media: 7, situacao: "Aprovado" });
+    expect(calc(ano("port", [6.7, 6.7, 6.7, 6.7]))).toMatchObject({ media: 6.5, situacao: "Recuperação" });
   });
 
   it("três notas: média do bimestre sem arredondar, e só a final arredondada", () => {
@@ -56,12 +64,12 @@ describe("calcularDisciplina", () => {
       [prova("d", 1, "p", 7), prova("d", 1, "b", 8), prova("d", 1, "n", 6.5), prova("d", 2, "p", 7), prova("d", 2, "b", 7), prova("d", 2, "n", 6)], tres);
     expect(r.bimestres[0].media).toBeCloseTo(7.16667, 4);
     expect(r.bimestres.map((b) => formatarMediaBimestre(b.media))).toEqual(["7,16", "6,66"]);
-    expect(r).toMatchObject({ media: 6.9, situacao: "Recuperação" }); // 6,9166...
+    expect(r).toMatchObject({ media: 7, situacao: "Aprovado" }); // 6,9166...
   });
 
   it("não arredonda duas vezes: o bimestre entra exato na média final", () => {
-    // Bimestres 6,95 e 6,9: arredondando antes, seria (7,0 + 6,9) / 2 = 6,95 -> 7,0
-    expect(calc(ano("port", [6.9, 7, 6.9, 6.9])).media).toBe(6.9);
+    // Bimestres 7,25 e 7,2 dão 7,225 -> 7,0; arredondando antes, 7,5 e 7,0 dariam 7,5
+    expect(calc(ano("port", [7.2, 7.3, 7.2, 7.2])).media).toBe(7);
   });
 
   it("faltando nota, mostra a parcial e nunca reprova", () => {

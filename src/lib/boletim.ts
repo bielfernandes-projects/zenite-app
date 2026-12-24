@@ -62,11 +62,11 @@ export const valorEm = (notas: Nota[], campo: CampoDaNota) => notas.find((n) => 
 const mediaSimples = (valores: number[]): number | null =>
   valores.length ? valores.reduce((soma, v) => soma + v, 0) / valores.length : null;
 
-// Compensa o erro de ponto flutuante: 6,95 pode chegar aqui como 6,9499999...
+// Compensa o erro de ponto flutuante: uma soma exata pode chegar aqui como 7,2499999...
 const FOLGA = 1e-9;
 
-/** Só a média final é arredondada: 6,94 vira 6,9 e 6,95 vira 7,0. */
-const arredondar = (valor: number | null) => (valor === null ? null : Math.round(valor * 10 + FOLGA) / 10);
+/** Só a média final é arredondada, para o meio ponto mais próximo: 7,2 vira 7,0 e 7,3 vira 7,5. */
+const arredondar = (valor: number | null) => (valor === null ? null : Math.round(valor * 2 + FOLGA) / 2);
 
 /** Média do bimestre com duas casas, cortando o resto: 7,1666... aparece como 7,16. */
 export const formatarMediaBimestre = (valor: number | null) =>

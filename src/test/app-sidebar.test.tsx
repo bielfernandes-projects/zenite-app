@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AppSidebar } from "@/components/AppSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ role: "funcionario", signOut: vi.fn() }) }));
+const auth = vi.hoisted(() => ({ role: "funcionario" }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ role: auth.role, signOut: vi.fn() }) }));
 
 // O jsdom não tem PointerEvent: o tipo do ponteiro precisa ser posto à mão.
 const mover = (el: Element, pointerType: string) => {
@@ -14,8 +15,11 @@ const mover = (el: Element, pointerType: string) => {
 };
 const estado = () => screen.getByText("Alunos").closest("[data-state][data-side]")!.getAttribute("data-state");
 
+const abrir = () => render(<MemoryRouter><SidebarProvider defaultOpen={false}><AppSidebar /></SidebarProvider></MemoryRouter>);
+
 beforeEach(() => {
-  render(<MemoryRouter><SidebarProvider defaultOpen={false}><AppSidebar /></SidebarProvider></MemoryRouter>);
+  auth.role = "funcionario";
+  abrir();
 });
 
 it("abre com o mouse em cima e recolhe ao sair", () => {
@@ -30,4 +34,12 @@ it("abre com o mouse em cima e recolhe ao sair", () => {
 it("não abre no toque, para o primeiro toque já navegar", () => {
   mover(screen.getByRole("link", { name: "Alunos" }), "touch");
   expect(estado()).toBe("collapsed");
+});
+
+it("financeiro só aparece para admin", () => {
+  for (const nome of ["Mensalidades", "Vendas", "Produtos"]) expect(screen.queryByRole("link", { name: nome })).toBeNull();
+  cleanup();
+  auth.role = "admin";
+  abrir();
+  for (const nome of ["Mensalidades", "Vendas", "Produtos"]) expect(screen.getByRole("link", { name: nome })).toBeInTheDocument();
 });

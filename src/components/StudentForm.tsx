@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -107,6 +108,7 @@ interface StudentFormProps {
 export function StudentForm({ open, onOpenChange, student: selectedStudent, onSave }: StudentFormProps) {
   const queryClient = useQueryClient();
   const isEditing = !!selectedStudent;
+  const isAdmin = useAuth().role === "admin";
 
   // Quem abre o formulário pode ter só os campos da lista; busca o cadastro
   // completo para não exibir (nem salvar) campos preenchidos como vazios.
@@ -478,14 +480,19 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <Label htmlFor="valormensalidade">Mensalidade (R$)</Label>
-                  <Input id="valormensalidade" type="number" {...register("valormensalidade")} className={fieldClass} />
-                </div>
-                <div>
-                  <Label htmlFor="datadovencimento">Dia Vencimento</Label>
-                  <Input id="datadovencimento" type="number" min={1} max={31} {...register("datadovencimento")} className={fieldClass} />
-                </div>
+                {/* Financeiro é só de admin; ao salvar, os valores que já existem são mantidos */}
+                {isAdmin && (
+                  <>
+                    <div>
+                      <Label htmlFor="valormensalidade">Mensalidade (R$)</Label>
+                      <Input id="valormensalidade" type="number" {...register("valormensalidade")} className={fieldClass} />
+                    </div>
+                    <div>
+                      <Label htmlFor="datadovencimento">Dia Vencimento</Label>
+                      <Input id="datadovencimento" type="number" min={1} max={31} {...register("datadovencimento")} className={fieldClass} />
+                    </div>
+                  </>
+                )}
                 <div>
                   <Label>Raça/Cor</Label>
                   <Select value={racaVal} onValueChange={(v) => setValue("raça", v)}>

@@ -127,10 +127,10 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
         <NavGroup items={items} />
-        <SidebarSeparator className="mx-4" />
-        <NavGroup label="Financeiro" items={financeiroItems} />
         {role === "admin" && (
           <>
+            <SidebarSeparator className="mx-4" />
+            <NavGroup label="Financeiro" items={financeiroItems} />
             <SidebarSeparator className="mx-4" />
             <NavGroup label="Administração" items={adminItems} />
           </>
