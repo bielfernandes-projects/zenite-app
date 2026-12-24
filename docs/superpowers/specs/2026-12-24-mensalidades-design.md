@@ -1,6 +1,6 @@
 # Mensalidades: acompanhamento financeiro por aluno (desenho)
 
-**Situação:** aguardando aprovação do usuário.
+**Aprovado pelo usuário em 24/12/2026**, com 2026 incluído.
 
 **Para quê:** saber, por aluno e no geral, o que foi pago, o que falta e quem está inadimplente, e tirar relatórios disso. O sistema registra pagamentos recebidos por fora; não cobra nem recebe.
 
@@ -44,7 +44,7 @@ As demais regras abaixo são propostas do construtor.
 - Recebido + Em atraso + A vencer = Total previsto.
 - Sem multa nem juros.
 
-**Início:** ano letivo de 2027. Anos anteriores não aparecem, para que 2026 não surja inteiro em atraso por falta de lançamento.
+**Início:** ano letivo de 2026 (escolha do usuário). Até os pagamentos de 2026 serem lançados, as parcelas vencidas aparecem em atraso.
 
 ## Telas
 1. **Financeiro > Mensalidades** (`/financeiro/mensalidades`): filtros de ano, série, turno, situação e busca por nome; cartões Recebido, Em atraso, A vencer, Adimplentes, Inadimplentes; aviso de alunos sem valor; grade aluno x 13 parcelas, com cor, texto e valor em atraso. Os cartões seguem os filtros.
@@ -56,7 +56,7 @@ As demais regras abaixo são propostas do construtor.
 - **Individual:** aluno, responsável financeiro, 13 parcelas (vencimento, valor, pago, saldo, situação), pagamentos e totais.
 
 ## Abordagens
-1. **Guardar as condições na matrícula e só os pagamentos e ajustes em linhas; calcular a situação no app (recomendada).** Nada para gerar todo ano e nenhum status velho gravado. É o mesmo caminho do Boletim.
+1. **Guardar as condições na matrícula e só os pagamentos e ajustes em linhas; calcular a situação no app (escolhida).** Nada para gerar todo ano e nenhum status velho gravado. É o mesmo caminho do Boletim.
 2. Gravar as 13 parcelas de cada aluno: consulta mais simples, mas exige gerar, regerar e corrigir linhas a cada mudança de matrícula.
 3. Marcar só pago/não pago por mês: mais rápido, mas perde pagamento parcial, data, forma e valor recebido.
 
@@ -66,7 +66,7 @@ As demais regras abaixo são propostas do construtor.
 - `mensalidade_pagamentos`: matrícula, parcela, valor, data, forma, observação.
 - Limites de valor conferidos no banco, com trava na matrícula, para dois usuários não lançarem o mesmo pagamento.
 - Acesso só da equipe (`is_staff`) e auditoria, como nas demais tabelas.
-- Matrículas de 2027 já existentes recebem o valor atual do cadastro na migração.
+- Matrículas de 2026 em diante já existentes recebem o valor atual do cadastro na migração.
 
 ## Verificação
 Testes das regras (13 parcelas, entrada e saída no meio do ano, dia 31, parcial, isenção, diluição com sobra de centavos, sem valor, soma dos totais), da tela e dos PDFs.
