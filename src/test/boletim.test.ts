@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import {
+  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarNota, lerNota, Nota, RegrasBoletim,
+} from "@/lib/boletim";
+
+const regras: RegrasBoletim = {
+  media: 7,
+  bimestres: 2,
+  avaliacoes: [{ id: "p", nome: "Parcial" }, { id: "b", nome: "Bimestral" }],
+};
+const prova = (disciplina_id: string, bimestre: number, avaliacao_id: string, valor: number): Nota =>
+  ({ disciplina_id, tipo: "prova", bimestre, avaliacao_id, valor });
+const rec = (disciplina_id: string, valor: number, tipo: Nota["tipo"] = "recuperacao"): Nota =>
+  ({ disciplina_id, tipo, bimestre: null, avaliacao_id: null, valor });
+/** Todas as provas do ano: 1º bim parcial/bimestral, 2º bim parcial/bimestral. */
+const ano = (d: string, [a, b, c, e]: number[]) => [prova(d, 1, "p", a), prova(d, 1, "b", b), prova(d, 2, "p", c), prova(d, 2, "b", e)];
+const port = { id: "port", nome: "Português", series: ["1º Ano"] };
+const mat = { id: "mat", nome: "Matemática", series: ["1º Ano"] };
+
+describe("lerNota", () => {
+  it.each([["7,5", 7.5], ["7.5", 7.5], ["10", 10], ["0", 0], [" 8 ", 8], ["10,0", 10], [",5", 0.5]])("aceita %s", (t, v) => {
+    expect(lerNota(t)).toBe(v);
+  });
+  it("campo vazio é sem nota", () => expect(lerNota("  ")).toBeNull());
+  it.each(["11", "75", "abc", "-1", "7,55", "7,,5", "10,1", ","])("recusa %s", (t) => expect(lerNota(t)).toBeUndefined());
+  it("mostra com vírgula e uma casa", () => {
+    expect(formatarNota(7)).toBe("7,0");
+    expect(formatarNota(0)).toBe("0,0");
+    expect(formatarNota(null)).toBe("");
+  });
+});
+
+describe("calcularDisciplina", () => {
+  const calc = (notas: Nota[]) => calcularDisciplina(notas, regras);
+
+  it("média simples das provas e dos bimestres", () => {
+    const r = calc(ano("port", [7, 8, 6, 9]));
+    expect(r.bimestres).toEqual([{ media: 7.5, completo: true }, { media: 7.5, completo: true }]);
+    expect(r).toMatchObject({ media: 7.5, completo: true, situacao: "Aprovado" });
+  });
+
+  it("arredonda para cima no meio: 6,95 vira 7,0 e aprova", () => {
+    expect(calc(ano("port", [6.9, 6.9, 7, 7]))).toMatchObject({ media: 7, situacao: "Aprovado" });
+  });
+
+  it("faltando nota, mostra a parcial e nunca reprova", () => {
+    expect(calc([prova("port", 1, "p", 2)])).toMatchObject({ media: 2, completo: false, situacao: "Em andamento", recuperacaoAberta: false });
+    expect(calc([])).toMatchObject({ media: null, situacao: "Em andamento" });
+  });
+
+  it("zero é nota lançada", () => {
+    expect(calc(ano("port", [0, 0, 0, 0]))).toMatchObject({ media: 0, completo: true, situacao: "Recuperação" });
+  });
+
+  it("recuperação e re-recuperação seguem a média da escola, sem somar com o ano", () => {
+    const baixo = ano("port", [5, 5, 5, 5]);
+    expect(calc(baixo)).toMatchObject({ situacao: "Recuperação", recuperacaoAberta: true, reRecuperacaoAberta: false });
+    expect(calc([...baixo, rec("port", 7)])).toMatchObject({ situacao: "Aprovado", reRecuperacaoAberta: false });
+    expect(calc([...baixo, rec("port", 6.9)])).toMatchObject({ situacao: "Re-recuperação", reRecuperacaoAberta: true });
+    expect(calc([...baixo, rec("port", 6), rec("port", 7, "re_recuperacao")]).situacao).toBe("Aprovado");
+    expect(calc([...baixo, rec("port", 6), rec("port", 6.9, "re_recuperacao")]).situacao).toBe("Reprovado");
+  });
+
+  it("recuperação antiga deixa de contar se a nota do ano for corrigida", () => {
+    expect(calc([...ano("port", [8, 8, 8, 8]), rec("port", 3)])).toMatchObject({ situacao: "Aprovado", recuperacaoAberta: false });
+  });
+
+  it("ignora bimestre ou prova fora das regras do ano", () => {
+    expect(calc([...ano("port", [8, 8, 8, 8]), prova("port", 3, "p", 0), prova("port", 1, "x", 0)]).media).toBe(8);
+  });
+});
+
+describe("calcularBoletim", () => {
+  it("só fica completo com todas as matérias decididas", () => {
+    const notas = ano("port", [8, 8, 8, 8]);
+    expect(calcularBoletim([port, mat], notas, regras)).toMatchObject({ completo: false, sugestao: null });
+    expect(calcularBoletim([port, mat], [...notas, ...ano("mat", [9, 9, 9, 9])], regras)).toMatchObject({ completo: true, sugestao: "Aprovado" });
+  });
+
+  it("recuperação pendente segura o resultado; uma reprovação reprova", () => {
+    const notas = [...ano("port", [8, 8, 8, 8]), ...ano("mat", [2, 2, 2, 2])];
+    expect(calcularBoletim([port, mat], notas, regras).completo).toBe(false);
+    expect(calcularBoletim([port, mat], [...notas, rec("mat", 1), rec("mat", 1, "re_recuperacao")], regras))
+      .toMatchObject({ completo: true, sugestao: "Reprovado" });
+  });
+
+  it("sem matérias não há resultado", () => {
+    expect(calcularBoletim([], [], regras)).toMatchObject({ completo: false, sugestao: null });
+  });
+});
+
+it("mostra as matérias da série e as que já têm nota do aluno", () => {
+  const outra = { id: "ing", nome: "Inglês", series: ["2º Ano"] };
+  expect(disciplinasDoBoletim([port, outra], "1º Ano", []).map((d) => d.id)).toEqual(["port"]);
+  expect(disciplinasDoBoletim([port, outra], "1º Ano", [prova("ing", 1, "p", 5)]).map((d) => d.id)).toEqual(["port", "ing"]);
+});

@@ -15,6 +15,8 @@ import ImportStudents from "./pages/ImportStudents";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
+import Boletim from "./pages/Boletim";
+import BoletimConfig from "./pages/BoletimConfig";
 import AdminUsers from "./pages/AdminUsers";
 
 const queryClient = new QueryClient();
@@ -32,6 +34,8 @@ function AppRoutes() {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/alunos" element={<Students />} />
                 <Route path="/alunos/:id" element={<StudentProfile />} />
+                <Route path="/boletim" element={<Boletim />} />
+                <Route path="/boletim/configuracao" element={<BoletimConfig />} />
                 <Route path="/documentos" element={<Documents />} />
                 <Route path="/importar" element={<ImportStudents />} />
                 <Route path="/perfil" element={<Profile />} />

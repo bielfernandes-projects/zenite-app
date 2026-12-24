@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog, LucideIcon } from "lucide-react";
+import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog, ClipboardList, LucideIcon } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,6 +27,7 @@ interface NavItem {
 const items: NavItem[] = [
   { title: "Início", url: "/", icon: Home },
   { title: "Alunos", url: "/alunos", icon: Users },
+  { title: "Boletim", url: "/boletim", icon: ClipboardList },
   { title: "Importar", url: "/importar", icon: Upload },
   { title: "Documentos", url: "/documentos", icon: FileText },
 ];

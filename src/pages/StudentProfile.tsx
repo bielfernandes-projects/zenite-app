@@ -768,7 +768,7 @@ export default function StudentProfile() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir matrícula?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. A matrícula será removida permanentemente do histórico do aluno.
+              Esta ação não pode ser desfeita. A matrícula e as notas lançadas nela serão removidas permanentemente do histórico do aluno.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

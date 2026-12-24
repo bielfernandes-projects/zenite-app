@@ -20,6 +20,8 @@ import { AvatarImage } from "@/components/ui/avatar";
 const breadcrumbMap: Record<string, string> = {
   "/": "Início",
   "/alunos": "Alunos",
+  "/boletim": "Boletim",
+  "/boletim/configuracao": "Configuração do Boletim",
   "/documentos": "Documentos",
   "/financeiro/vendas": "Vendas",
   "/financeiro/produtos": "Produtos",
