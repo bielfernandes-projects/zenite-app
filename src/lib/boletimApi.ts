@@ -92,7 +92,7 @@ export const boletimApi = {
     if (error) throw error;
     const { error: erroProvas } = await supabase
       .from("avaliacoes")
-      .insert(["Parcial", "Bimestral"].map((nome) => ({ ano_letivo: ano, nome })));
+      .insert(["Avaliação Parcial", "Avaliação Bimestral", "Notas de Atividades"].map((nome) => ({ ano_letivo: ano, nome })));
     if (erroProvas) throw erroProvas;
   },
 

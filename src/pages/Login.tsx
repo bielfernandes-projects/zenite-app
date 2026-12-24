@@ -103,7 +103,7 @@ export default function Login() {
               Zenite — I. I. Tia Neuma · {new Date().getFullYear()}
             </p>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              Acesso restrito. Contate um administrador para criar uma conta.
+              Acesso restrito. Fale com a Direção para criar uma conta.
             </p>
           </CardContent>
         </Card>

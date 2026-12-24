@@ -69,7 +69,7 @@ export function AppHeader() {
     enabled: !!user?.id,
   });
 
-  const userName = profile?.display_name || user?.email?.split("@")[0] || "Admin";
+  const userName = profile?.display_name || user?.email?.split("@")[0] || "Usuário";
   const userEmail = user?.email || "";
   const userInitials = userName.slice(0, 2).toUpperCase();
 

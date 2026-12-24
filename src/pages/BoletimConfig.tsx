@@ -140,17 +140,17 @@ function Provas({ ano, regras, executar }: { ano: number; regras: RegrasDoAno; e
   return (
     <Card className="rounded-xl shadow-sm">
       <CardHeader>
-        <CardTitle className="text-base">Provas de cada bimestre</CardTitle>
-        <CardDescription>A média do bimestre é a média simples destas provas. Clique no nome para alterar.</CardDescription>
+        <CardTitle className="text-base">Notas de cada bimestre</CardTitle>
+        <CardDescription>A média do bimestre é a média simples destas notas, sem arredondar; só a média final é arredondada, de meio em meio ponto (7,2 vira 7,0 e 7,3 vira 7,5). No boletim aparece a sigla (Avaliação Parcial vira AP). Clique no nome para alterar.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-3">
         {regras.avaliacoes.map((a) => (
           <div key={a.id} className="flex items-center gap-1">
-            <NomeEditavel nome={a.nome} rotulo={`Nome da prova ${a.nome}`} onSalvar={(nome) => executar(() => boletimApi.renomearAvaliacao(a.id, nome))} />
+            <NomeEditavel nome={a.nome} rotulo={`Nome da nota ${a.nome}`} onSalvar={(nome) => executar(() => boletimApi.renomearAvaliacao(a.id, nome))} />
             <Excluir nome={a.nome} onExcluir={() => executar(() => boletimApi.excluirAvaliacao(a.id))} />
           </div>
         ))}
-        <Adicionar rotulo="Nova prova" onAdicionar={(nome) => executar(() => boletimApi.criarAvaliacao(ano, nome))} />
+        <Adicionar rotulo="Nova nota" onAdicionar={(nome) => executar(() => boletimApi.criarAvaliacao(ano, nome))} />
       </CardContent>
     </Card>
   );

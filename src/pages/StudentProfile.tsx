@@ -63,6 +63,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useAuth } from "@/contexts/AuthContext";
 import { FinanceiroDoAluno } from "@/components/mensalidades/FinanceiroDoAluno";
 import { MENSAGEM_TEM_PAGAMENTO, temPagamento } from "@/lib/mensalidadesApi";
 import { GRADES, SHIFTS } from "@/lib/constants";
@@ -91,6 +92,8 @@ export default function StudentProfile() {
   const [deletingMatriculaId, setDeletingMatriculaId] = useState<string | null>(null);
   const [deletingAluno, setDeletingAluno] = useState(false);
   const [printingFicha, setPrintingFicha] = useState(false);
+  const { role } = useAuth();
+  const isAdmin = role === "admin";
   const [tabValue, setTabValue] = useState(useSearchParams()[0].get("aba") === "financeiro" ? "financeiro" : "personal");
 
   const { data: student, isLoading, error } = useQuery({
@@ -334,7 +337,7 @@ export default function StudentProfile() {
         </CardContent>
       </Card>
 
-      <Tabs value={tabValue} onValueChange={setTabValue} className="w-full">
+      <Tabs value={tabValue === "financeiro" && !isAdmin ? "personal" : tabValue} onValueChange={setTabValue} className="w-full">
         <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="personal" className="flex items-center gap-2">
             <User className="h-4 w-4" />
@@ -344,10 +347,12 @@ export default function StudentProfile() {
             <BookOpen className="h-4 w-4" />
             Histórico de Matrícula
           </TabsTrigger>
-          <TabsTrigger value="financeiro" className="flex items-center gap-2">
-            <Wallet className="h-4 w-4" />
-            Financeiro
-          </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="financeiro" className="flex items-center gap-2">
+              <Wallet className="h-4 w-4" />
+              Financeiro
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="personal" className="space-y-6">
@@ -379,15 +384,19 @@ export default function StudentProfile() {
                   <span className="text-muted-foreground text-sm">Cidade/UF</span>
                   <span className="font-medium">{student.cidade ? `${student.cidade}/${student.estado}` : "—"}</span>
                 </div>
-                <Separator />
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground text-sm">Mensalidade</span>
-                  <span className="font-medium">{formatCurrency(student.valormensalidade)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground text-sm">Vencimento</span>
-                  <span className="font-medium">Dia {student.datadovencimento || 10}</span>
-                </div>
+                {isAdmin && (
+                  <>
+                    <Separator />
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground text-sm">Mensalidade</span>
+                      <span className="font-medium">{formatCurrency(student.valormensalidade)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground text-sm">Vencimento</span>
+                      <span className="font-medium">Dia {student.datadovencimento || 10}</span>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -543,9 +552,11 @@ export default function StudentProfile() {
           </div>
         </TabsContent>
 
-        <TabsContent value="financeiro">
-          <FinanceiroDoAluno alunoId={student.id} />
-        </TabsContent>
+        {isAdmin && (
+          <TabsContent value="financeiro">
+            <FinanceiroDoAluno alunoId={student.id} />
+          </TabsContent>
+        )}
 
         <TabsContent value="history" className="space-y-6">
           <Card className="border-none shadow-sm">
