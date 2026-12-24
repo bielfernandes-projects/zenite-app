@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, MoreHorizontal, Pencil, Trash2, Loader2, FileDown, List, X, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Search, Plus, MoreHorizontal, Pencil, Trash2, Loader2, FileDown, Upload, List, X, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MENSAGEM_TEM_PAGAMENTO, temPagamento } from "@/lib/mensalidadesApi";
 import { Button } from "@/components/ui/button";
@@ -297,7 +297,7 @@ export default function Students() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold text-foreground">Alunos</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" disabled={pdfLoading}>
@@ -329,7 +329,14 @@ export default function Students() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button variant="outline" asChild>
+            <Link to="/alunos/importar">
+              <Upload className="h-4 w-4 mr-1" />
+              Importar
+            </Link>
+          </Button>
           <Button
+            className="max-sm:col-span-2"
             onClick={() => {
               setEditingStudent(null);
               setFormOpen(true);

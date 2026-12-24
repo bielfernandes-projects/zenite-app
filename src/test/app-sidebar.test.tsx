@@ -36,6 +36,10 @@ it("não abre no toque, para o primeiro toque já navegar", () => {
   expect(estado()).toBe("collapsed");
 });
 
+it("importar fica dentro de Alunos, fora do menu", () => {
+  expect(screen.queryByRole("link", { name: "Importar" })).toBeNull();
+});
+
 it("financeiro só aparece para admin", () => {
   for (const nome of ["Mensalidades", "Vendas", "Produtos"]) expect(screen.queryByRole("link", { name: nome })).toBeNull();
   cleanup();

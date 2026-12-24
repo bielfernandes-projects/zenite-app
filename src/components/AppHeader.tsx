@@ -27,7 +27,6 @@ const breadcrumbMap: Record<string, string> = {
   "/financeiro/mensalidades": "Mensalidades",
   "/financeiro/vendas": "Vendas",
   "/financeiro/produtos": "Produtos",
-  "/importar": "Importar",
   "/admin/usuarios": "Usuários",
   "/perfil": "Meu Perfil",
 };
@@ -36,6 +35,12 @@ function getBreadcrumbs(pathname: string): { label: string; path?: string }[] {
   const crumbs: { label: string; path?: string }[] = [{ label: "Início", path: "/" }];
 
   if (pathname === "/") {
+    return crumbs;
+  }
+
+  if (pathname === "/alunos/importar") {
+    crumbs.push({ label: "Alunos", path: "/alunos" });
+    crumbs.push({ label: "Importar" });
     return crumbs;
   }
 

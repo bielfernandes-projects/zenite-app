@@ -112,7 +112,7 @@ zenite-app/
 | `/alunos/:id` | `StudentProfile.tsx` | Perfil completo + CRUD de matrículas + impressão de ficha |
 | `/boletim` | `Boletim.tsx` | Lançamento de notas por aluno/ano, resultado final e impressão (regras de cálculo em `lib/boletim.ts`) |
 | `/boletim/configuracao` | `BoletimConfig.tsx` | Média, bimestres, provas e matérias por série, por ano letivo |
-| `/importar` | `ImportStudents.tsx` | Importação de alunos via .docx com drag-and-drop |
+| `/alunos/importar` | `ImportStudents.tsx` | Importação de alunos via .docx com drag-and-drop |
 | `/documentos` | `Documents.tsx` | Criar/editar templates + gerar PDFs com tags dinâmicas |
 | `/financeiro/mensalidades` | `Mensalidades.tsx` | Situação das 13 mensalidades por aluno, pagamentos e relatórios PDF |
 | `/financeiro/produtos` | `Products.tsx` | CRUD de produtos (fardamento, material, taxa) |
