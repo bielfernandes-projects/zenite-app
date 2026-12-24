@@ -59,7 +59,8 @@ it("calcula, abre a recuperação e libera o resultado só no fim", async () => 
   digitar("1º bimestre, Parcial", "5");
   digitar("1º bimestre, Bimestral", "65");
   await waitFor(() => expect(campo("Recuperação")).toBeInTheDocument());
-  expect(screen.getAllByText("5,8")).toHaveLength(2);
+  expect(screen.getByText("5,75")).toBeInTheDocument(); // bimestre, sem arredondar
+  expect(screen.getByText("5,8")).toBeInTheDocument(); // final, arredondada
   expect(botao("Aprovado")).toBeDisabled();
 
   digitar("Recuperação", "7");

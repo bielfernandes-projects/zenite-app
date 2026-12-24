@@ -64,7 +64,7 @@ export function CampoNota({ rotulo, valor, media, disabled, onSalvar }: CampoNot
       onBlur={salvar}
       onKeyDown={aoTeclar}
       className={cn(
-        "h-9 w-14 rounded-md border border-input bg-background text-center text-sm tabular-nums outline-none transition-colors",
+        "h-9 w-11 rounded-md border border-input bg-background text-center text-sm tabular-nums outline-none transition-colors",
         "focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-transparent",
         valor !== null && valor < media && "text-destructive",
         erro && "border-destructive bg-destructive/10 ring-1 ring-destructive",

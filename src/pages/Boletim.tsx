@@ -12,10 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CampoNota } from "@/components/boletim/CampoNota";
 import { SeletorAno, useAnoBoletim } from "@/components/boletim/SeletorAno";
 import { boletimApi, boletimFechado, MatriculaDoBoletim, mensagemDeErro, RegrasDoAno } from "@/lib/boletimApi";
-import { calcularBoletim, CampoDaNota, disciplinasDoBoletim, formatarNota, mesmoCampo, Nota, Resultado, valorEm } from "@/lib/boletim";
+import { calcularBoletim, CampoDaNota, disciplinasDoBoletim, formatarMediaBimestre, formatarNota, mesmoCampo, Nota, Resultado, siglasDasProvas, valorEm } from "@/lib/boletim";
 import { logOperacao } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -164,13 +165,15 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
     [regras, matricula.serie, notas],
   );
 
+  const siglas = siglasDasProvas(regras.avaliacoes);
+
   if (error) return <Aviso>{mensagemDeErro(error, "Erro ao carregar as notas. Tente novamente.")}</Aviso>;
   if (!notas) return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
 
   const fechado = boletimFechado(matricula);
   const resultadoFinal = matricula.status === "Transferido" ? "Transferido" : matricula.resultado ?? null;
   const contraria = (decisao === "Aprovado" || decisao === "Reprovado") && boletim.sugestao !== decisao;
-  const celula = "border-b border-border px-1 py-1 text-center";
+  const celula = "border-b border-border px-0.5 py-1 text-center";
   const divisa = "border-l border-border";
 
   return (
@@ -197,17 +200,30 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>
-                <th rowSpan={2} scope="col" className="sticky left-0 z-10 min-w-32 border-b border-border bg-muted px-3 text-left font-medium">Matéria</th>
+                <th rowSpan={2} scope="col" className="sticky left-0 z-10 min-w-28 border-b border-border bg-muted px-3 text-left font-medium">Matéria</th>
                 {Array.from({ length: regras.bimestres }, (_, i) => (
                   <th key={i} scope="colgroup" colSpan={regras.avaliacoes.length + 1} className={cn(celula, divisa, "font-semibold text-foreground")}>{i + 1}º Bimestre</th>
                 ))}
-                {["Média final", "Recuperação", "Re-recuperação", "Situação"].map((t) => (
-                  <th key={t} rowSpan={2} scope="col" className={cn(celula, divisa, "px-2 font-semibold text-foreground")}>{t}</th>
+                {["Média final", "Recup.", "Re-recup.", "Situação"].map((t) => (
+                  <th key={t} rowSpan={2} scope="col" className={cn(celula, divisa, "px-1 font-semibold text-foreground")}>{t}</th>
                 ))}
               </tr>
               <tr>
                 {Array.from({ length: regras.bimestres }, (_, i) => [
-                  ...regras.avaliacoes.map((a, j) => <th key={`${i}-${a.id}`} scope="col" className={cn(celula, j === 0 && divisa, "font-normal")}>{a.nome}</th>),
+                  ...siglas.map((a, j) => (
+                    <th key={`${i}-${a.id}`} scope="col" className={cn(celula, j === 0 && divisa, "font-normal")}>
+                      {a.sigla === a.nome ? a.nome : (
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <abbr aria-label={a.nome} className="cursor-help underline decoration-dotted underline-offset-4">{a.sigla}</abbr>
+                            </TooltipTrigger>
+                            <TooltipContent>{a.nome}</TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </th>
+                  )),
                   <th key={`${i}-media`} scope="col" className={cn(celula, "font-medium")}>Média</th>,
                 ])}
               </tr>
@@ -221,12 +237,12 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
                   if (!liberado && valor === null) return <span className="text-muted-foreground/50">–</span>;
                   return <CampoNota rotulo={`${disciplina.nome}, ${rotulo}`} valor={valor} media={regras.media} disabled={fechado} onSalvar={(v) => salvarNota(c, v)} />;
                 };
-                const media = (valor: number | null, completa: boolean) => (
+                const media = (valor: number | null, completa: boolean, formatar = formatarNota) => (
                   <span
                     title={valor !== null && !completa ? "Média parcial: ainda faltam notas" : undefined}
                     className={cn("tabular-nums", completa ? "font-semibold" : "italic text-muted-foreground", completa && valor !== null && valor < regras.media && "text-destructive")}
                   >
-                    {formatarNota(valor) || "–"}
+                    {formatar(valor) || "–"}
                   </span>
                 );
                 const avulsa = { bimestre: null, avaliacao_id: null };
@@ -239,12 +255,12 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
                           {campo(`${i + 1}º bimestre, ${a.nome}`, { tipo: "prova", bimestre: i + 1, avaliacao_id: a.id })}
                         </td>
                       )),
-                      <td key={`${i}-media`} className={cn(celula, "min-w-12 bg-muted/40")}>{media(b.media, b.completo)}</td>,
+                      <td key={`${i}-media`} className={cn(celula, "min-w-12 bg-muted/40")}>{media(b.media, b.completo, formatarMediaBimestre)}</td>,
                     ])}
                     <td className={cn(celula, divisa, "bg-muted/40 text-base")}>{media(resultado.media, resultado.completo)}</td>
                     <td className={cn(celula, divisa)}>{campo("Recuperação", { tipo: "recuperacao", ...avulsa }, resultado.recuperacaoAberta)}</td>
                     <td className={cn(celula, divisa)}>{campo("Re-recuperação", { tipo: "re_recuperacao", ...avulsa }, resultado.reRecuperacaoAberta)}</td>
-                    <td className={cn(celula, divisa, "px-2")}><Selo texto={resultado.situacao} /></td>
+                    <td className={cn(celula, divisa, "px-1")}><Selo texto={resultado.situacao} /></td>
                   </tr>
                 );
               })}

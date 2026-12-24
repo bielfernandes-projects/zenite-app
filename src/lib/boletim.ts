@@ -58,10 +58,29 @@ export const mesmoCampo = (a: CampoDaNota, b: CampoDaNota) =>
 
 export const valorEm = (notas: Nota[], campo: CampoDaNota) => notas.find((n) => mesmoCampo(n, campo))?.valor ?? null;
 
-/** Soma em décimos inteiros: 6,95 vira 7,0 sem erro de ponto flutuante. */
-function mediaSimples(valores: number[]): number | null {
-  if (!valores.length) return null;
-  return Math.round(valores.reduce((s, v) => s + Math.round(v * 10), 0) / valores.length) / 10;
+/** Média exata, sem arredondar. */
+const mediaSimples = (valores: number[]): number | null =>
+  valores.length ? valores.reduce((soma, v) => soma + v, 0) / valores.length : null;
+
+// Compensa o erro de ponto flutuante: 6,95 pode chegar aqui como 6,9499999...
+const FOLGA = 1e-9;
+
+/** Só a média final é arredondada: 6,94 vira 6,9 e 6,95 vira 7,0. */
+const arredondar = (valor: number | null) => (valor === null ? null : Math.round(valor * 10 + FOLGA) / 10);
+
+/** Média do bimestre com duas casas, cortando o resto: 7,1666... aparece como 7,16. */
+export const formatarMediaBimestre = (valor: number | null) =>
+  valor === null ? "" : (Math.floor(valor * 100 + FOLGA) / 100).toFixed(2).replace(".", ",");
+
+/** "Avaliação Parcial" vira AP. Nome de uma palavra só, ou sigla repetida, aparece por extenso. */
+export function siglasDasProvas(avaliacoes: Avaliacao[]): { id: string; sigla: string; nome: string }[] {
+  const siglas = avaliacoes.map(({ nome }) => {
+    const palavras = nome.trim().split(/\s+/).filter((p) => !/^(d[aeo]s?|e)$/i.test(p));
+    return palavras.length > 1 ? palavras.map((p) => p[0].toUpperCase()).join("") : nome;
+  });
+  return avaliacoes.map(({ id, nome }, i) => ({
+    id, nome, sigla: siglas.filter((s) => s === siglas[i]).length > 1 ? nome : siglas[i],
+  }));
 }
 
 /** Recebe só as notas de uma matéria. */
@@ -74,7 +93,7 @@ export function calcularDisciplina(notas: Nota[], regras: RegrasBoletim): Result
     return { media: mediaSimples(valores), completo: total > 0 && valores.length === total };
   });
 
-  const media = mediaSimples(bimestres.flatMap((b) => (b.media === null ? [] : [b.media])));
+  const media = arredondar(mediaSimples(bimestres.flatMap((b) => (b.media === null ? [] : [b.media]))));
   const completo = bimestres.length > 0 && bimestres.every((b) => b.completo);
   const rec = notas.find((n) => n.tipo === "recuperacao")?.valor ?? null;
   const reRec = notas.find((n) => n.tipo === "re_recuperacao")?.valor ?? null;

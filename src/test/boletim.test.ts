@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarNota, lerNota, mascararNota, Nota, RegrasBoletim,
+  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarMediaBimestre, siglasDasProvas, formatarNota, lerNota, mascararNota, Nota, RegrasBoletim,
 } from "@/lib/boletim";
 
 const regras: RegrasBoletim = {
@@ -50,6 +50,20 @@ describe("calcularDisciplina", () => {
     expect(calc(ano("port", [6.9, 6.9, 7, 7]))).toMatchObject({ media: 7, situacao: "Aprovado" });
   });
 
+  it("três notas: média do bimestre sem arredondar, e só a final arredondada", () => {
+    const tres: RegrasBoletim = { ...regras, avaliacoes: [...regras.avaliacoes, { id: "n", nome: "Atividades" }] };
+    const r = calcularDisciplina(
+      [prova("d", 1, "p", 7), prova("d", 1, "b", 8), prova("d", 1, "n", 6.5), prova("d", 2, "p", 7), prova("d", 2, "b", 7), prova("d", 2, "n", 6)], tres);
+    expect(r.bimestres[0].media).toBeCloseTo(7.16667, 4);
+    expect(r.bimestres.map((b) => formatarMediaBimestre(b.media))).toEqual(["7,16", "6,66"]);
+    expect(r).toMatchObject({ media: 6.9, situacao: "Recuperação" }); // 6,9166...
+  });
+
+  it("não arredonda duas vezes: o bimestre entra exato na média final", () => {
+    // Bimestres 6,95 e 6,9: arredondando antes, seria (7,0 + 6,9) / 2 = 6,95 -> 7,0
+    expect(calc(ano("port", [6.9, 7, 6.9, 6.9])).media).toBe(6.9);
+  });
+
   it("faltando nota, mostra a parcial e nunca reprova", () => {
     expect(calc([prova("port", 1, "p", 2)])).toMatchObject({ media: 2, completo: false, situacao: "Em andamento", recuperacaoAberta: false });
     expect(calc([])).toMatchObject({ media: null, situacao: "Em andamento" });
@@ -75,6 +89,13 @@ describe("calcularDisciplina", () => {
   it("ignora bimestre ou prova fora das regras do ano", () => {
     expect(calc([...ano("port", [8, 8, 8, 8]), prova("port", 3, "p", 0), prova("port", 1, "x", 0)]).media).toBe(8);
   });
+});
+
+it("mostra siglas, exceto quando confundem", () => {
+  const de = (...nomes: string[]) => siglasDasProvas(nomes.map((nome) => ({ id: nome, nome }))).map((s) => s.sigla);
+  expect(de("Avaliação Parcial", "Avaliação Bimestral", "Notas de Atividades")).toEqual(["AP", "AB", "NA"]);
+  expect(de("Parcial")).toEqual(["Parcial"]);
+  expect(de("Avaliação Parcial", "Atividade Prática")).toEqual(["Avaliação Parcial", "Atividade Prática"]);
 });
 
 describe("calcularBoletim", () => {

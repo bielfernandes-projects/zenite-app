@@ -1,5 +1,5 @@
 import type { calcularBoletim, RegrasBoletim } from "@/lib/boletim";
-import { formatarNota, valorEm } from "@/lib/boletim";
+import { formatarMediaBimestre, formatarNota, siglasDasProvas, valorEm } from "@/lib/boletim";
 import type { MatriculaDoBoletim } from "@/lib/boletimApi";
 import { desenharCabecalho } from "@/lib/documentoPdf";
 import { formatarDataExtenso } from "@/lib/campos";
@@ -34,13 +34,13 @@ export async function gerarBoletimPDF(
   const abaixo: [number, number][] = [];
   const corpo = boletim.linhas.map(({ disciplina, notas, resultado }, linha) => {
     const celulas: string[] = [disciplina.nome];
-    const por = (valor: number | null) => {
+    const por = (valor: number | null, formatar = formatarNota) => {
       if (valor !== null && valor < regras.media) abaixo.push([linha, celulas.length]);
-      celulas.push(formatarNota(valor));
+      celulas.push(formatar(valor));
     };
     resultado.bimestres.forEach((b, i) => {
       regras.avaliacoes.forEach((a) => por(valorEm(notas, { disciplina_id: disciplina.id, tipo: "prova", bimestre: i + 1, avaliacao_id: a.id })));
-      por(b.completo ? b.media : null);
+      por(b.completo ? b.media : null, formatarMediaBimestre);
     });
     por(resultado.completo ? resultado.media : null);
     const recuperacao = (tipo: "recuperacao" | "re_recuperacao") =>
@@ -51,6 +51,7 @@ export async function gerarBoletimPDF(
     return celulas;
   });
 
+  const siglas = siglasDasProvas(regras.avaliacoes);
   const porBimestre = regras.avaliacoes.length + 1;
   const colunas = 1 + regras.bimestres * porBimestre + 4;
   const mediasBimestre = new Set(Array.from({ length: regras.bimestres }, (_, i) => (i + 1) * porBimestre));
@@ -64,7 +65,7 @@ export async function gerarBoletimPDF(
         ...Array.from({ length: regras.bimestres }, (_, i) => ({ content: `${i + 1}º Bimestre`, colSpan: porBimestre })),
         ...["Média final", "Recup.", "Re-recup.", "Situação"].map((content) => ({ content, rowSpan: 2 })),
       ],
-      Array.from({ length: regras.bimestres }, () => [...regras.avaliacoes.map((a) => a.nome), "Média"]).flat(),
+      Array.from({ length: regras.bimestres }, () => [...siglas.map((a) => a.sigla), "Média"]).flat(),
     ],
     body: corpo,
     styles: { fontSize: colunas > 18 ? 7 : 8, halign: "center", valign: "middle", cellPadding: 1.5, textColor: 20, lineColor: 150, lineWidth: 0.1 },
@@ -80,7 +81,13 @@ export async function gerarBoletimPDF(
     },
   });
 
-  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 9;
+  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
+  const legenda = siglas.filter((a) => a.sigla !== a.nome).map((a) => `${a.sigla}: ${a.nome}`).join("   ·   ");
+  if (legenda) {
+    if (y > altura - 12) { doc.addPage(); y = 25; }
+    doc.setFont("helvetica", "normal").setFontSize(8).text(legenda, margem, y);
+  }
+  y += 8;
   if (y + 32 > altura - 8) { doc.addPage(); y = 25; }
   const final = matricula.status === "Transferido" ? "Transferido" : matricula.resultado ?? "Em andamento";
   doc.setFont("helvetica", "bold").setFontSize(11).text(`Resultado final: ${final}`, margem, y);

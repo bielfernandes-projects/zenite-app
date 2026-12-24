@@ -11,7 +11,8 @@
 
 ## Regras
 - Nota de 0 a 10, uma casa decimal. Em branco é permitido e nunca vira zero.
-- Média do bimestre = média simples das provas. Média final = média simples dos bimestres.
+- Média do bimestre = média simples das provas. Média final = média simples dos bimestres. A do bimestre não é arredondada (aparece com duas casas, cortando o resto); só a final é arredondada, para cima ou para baixo, a uma casa.
+- Notas da escola: AP (Avaliação Parcial), AB (Avaliação Bimestral) e NA (Notas de Atividades); a tela mostra a sigla, com o nome ao passar o mouse.
 - Faltando nota: média parcial e "Em andamento"; nunca "Reprovado".
 - Recuperação abre só na matéria que fechou abaixo da média; re-recuperação, só se a recuperação ficou abaixo. Em ambas passa quem tirar a média da escola ou mais **naquela prova**.
 - Aprovado/Reprovado liberam com todas as notas necessárias lançadas; o sistema sugere, a secretária confirma, o boletim trava, e pode ser reaberto.
