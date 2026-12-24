@@ -149,6 +149,17 @@ export const boletimApi = {
     return ((data || []) as Nota[]).map((n) => ({ ...n, valor: Number(n.valor) }));
   },
 
+  /** Notas do ano inteiro, por matrícula. Vêm dentro da matrícula para não esbarrar no limite de 1000 linhas. */
+  notasDoAno: async (ano: number) => {
+    const { data, error } = await supabase
+      .from("matriculas")
+      .select("id, notas(disciplina_id, tipo, bimestre, avaliacao_id, valor)")
+      .eq("ano_letivo", ano);
+    if (error) throw error;
+    return new Map(((data || []) as unknown as { id: string; notas: Nota[] }[])
+      .map((m) => [m.id, m.notas.map((n) => ({ ...n, valor: Number(n.valor) }))]));
+  },
+
   salvarNota: async (matriculaId: string, campo: CampoDaNota, valor: number | null) => {
     const { error } = await supabase.rpc("salvar_nota", {
       p_matricula_id: matriculaId,

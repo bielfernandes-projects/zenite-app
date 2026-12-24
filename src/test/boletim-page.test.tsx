@@ -23,6 +23,7 @@ vi.mock("@/lib/boletimApi", async (original) => {
       }),
       matriculas: async () => [{ ...banco.matricula }],
       notas: async () => [...banco.notas],
+      notasDoAno: async () => new Map([["m1", [...banco.notas]]]),
       ...api,
     },
   };
@@ -46,8 +47,7 @@ beforeEach(async () => {
   });
   api.fechar.mockReset().mockImplementation(async (_: string, d: string) => { banco.matricula.resultado = d; });
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Boletim /></MemoryRouter></QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("combobox", { name: "Aluno" }));
-  fireEvent.click(await screen.findByText("Ana Lima"));
+  fireEvent.click(await screen.findByRole("link", { name: "Ana Lima" }));
   await screen.findByLabelText("Matemática, 1º bimestre, Parcial");
 });
 
@@ -91,4 +91,14 @@ it("se falhar ao salvar, mantém o que foi digitado e deixa tentar de novo", asy
   fireEvent.blur(campo("1º bimestre, Parcial"));
   await waitFor(() => expect(campo("1º bimestre, Parcial")).toHaveAttribute("aria-invalid", "false"));
   expect(banco.notas).toHaveLength(1);
+});
+
+it("a lista inicial mostra a turma e reflete as notas lançadas", async () => {
+  digitar("1º bimestre, Parcial", "5");
+  digitar("1º bimestre, Bimestral", "5");
+  await waitFor(() => expect(banco.notas).toHaveLength(2));
+  fireEvent.click(screen.getByRole("link", { name: "Todos os alunos" }));
+  expect(await screen.findByText("1º Ano · Manhã")).toBeInTheDocument();
+  const linha = (await screen.findByRole("link", { name: "Ana Lima" })).closest("tr")!;
+  await waitFor(() => expect(linha).toHaveTextContent("Ana Lima5,00Matemática sem nota–5,0Recuperação"));
 });

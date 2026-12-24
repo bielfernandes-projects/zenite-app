@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { agruparPorTurma } from "@/lib/turmas";
 import {
-  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarMediaBimestre, siglasDasProvas, formatarNota, lerNota, mascararNota, Nota, RegrasBoletim,
+  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarMediaBimestre, resumirBoletim, siglasDasProvas, formatarNota, lerNota, mascararNota, Nota, RegrasBoletim,
 } from "@/lib/boletim";
 
 const regras: RegrasBoletim = {
@@ -129,4 +130,35 @@ it("mostra as matérias da série e as que já têm nota do aluno", () => {
   const outra = { id: "ing", nome: "Inglês", series: ["2º Ano"] };
   expect(disciplinasDoBoletim([port, outra], "1º Ano", []).map((d) => d.id)).toEqual(["port"]);
   expect(disciplinasDoBoletim([port, outra], "1º Ano", [prova("ing", 1, "p", 5)]).map((d) => d.id)).toEqual(["port", "ing"]);
+});
+
+describe("resumirBoletim", () => {
+  const resumo = (notas: Nota[]) => resumirBoletim(calcularBoletim([port, mat], notas, regras));
+
+  it("média de todas as matérias por bimestre, exata, e só a final arredondada", () => {
+    const r = resumo([...ano("port", [8, 8, 9, 9]), ...ano("mat", [7, 7.5, 7, 7])]);
+    expect(r.bimestres.map((b) => formatarMediaBimestre(b.media))).toEqual(["7,62", "8,00"]);
+    expect(r).toMatchObject({ media: 8, anoCompleto: true, completo: true, situacao: "Aprovado", recuperacoes: [] });
+  });
+
+  it("lista a matéria em recuperação, mesmo com a média geral boa", () => {
+    const base = [...ano("port", [10, 10, 10, 10]), ...ano("mat", [5, 5, 5, 5])];
+    expect(resumo(base)).toMatchObject({ media: 7.5, situacao: "Recuperação", recuperacoes: [{ materia: "Matemática", valor: null }], reRecuperacoes: [] });
+    expect(resumo([...base, rec("mat", 4)])).toMatchObject({
+      situacao: "Re-recuperação", recuperacoes: [{ materia: "Matemática", valor: 4 }], reRecuperacoes: [{ materia: "Matemática", valor: null }],
+    });
+    expect(resumo([...base, rec("mat", 4), rec("mat", 3, "re_recuperacao")])).toMatchObject({ completo: true, situacao: "Reprovado" });
+  });
+
+  it("faltando nota em uma matéria, o aluno segue em andamento", () => {
+    expect(resumo(ano("mat", [5, 5, 5, 5]))).toMatchObject({ situacao: "Em andamento", anoCompleto: false });
+    expect(resumirBoletim(calcularBoletim([], [], regras))).toMatchObject({ media: null, anoCompleto: false, situacao: "Em andamento" });
+  });
+});
+
+it("separa por série e turno, na ordem da escola, com os nomes em ordem alfabética", () => {
+  const m = (nome: string, serie: string, turno: string) => ({ serie, turno, alunos: { nome } });
+  const t = agruparPorTurma([m("Zeca", "2º Ano", "Manhã"), m("Bia", "1º Ano", "Tarde"), m("Érica", "2º Ano", "Manhã"), m("Fábio", "2º Ano", "Manhã"), m("Caio", "Infantil V", "Manhã"), m("Davi", "1º Ano", "Manhã")]);
+  expect(t.map((x) => x.nome)).toEqual(["Infantil V · Manhã", "1º Ano · Manhã", "1º Ano · Tarde", "2º Ano · Manhã"]);
+  expect(t[3].alunos.map((x) => x.alunos.nome)).toEqual(["Érica", "Fábio", "Zeca"]);
 });

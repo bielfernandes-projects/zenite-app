@@ -1,19 +1,20 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, LockOpen, Printer, Search, Settings, Truck, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, LockOpen, Printer, Search, Settings, Truck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CampoNota } from "@/components/boletim/CampoNota";
+import { ListaDaTurma } from "@/components/boletim/ListaDaTurma";
+import { Selo } from "@/components/boletim/SeloSituacao";
 import { SeletorAno, useAnoBoletim } from "@/components/boletim/SeletorAno";
 import { boletimApi, boletimFechado, MatriculaDoBoletim, mensagemDeErro, RegrasDoAno } from "@/lib/boletimApi";
 import { calcularBoletim, CampoDaNota, disciplinasDoBoletim, formatarMediaBimestre, formatarNota, mesmoCampo, Nota, Resultado, siglasDasProvas, valorEm } from "@/lib/boletim";
@@ -22,28 +23,22 @@ import { cn } from "@/lib/utils";
 
 type Decisao = Resultado | "Transferido";
 
-const COR: Record<string, string> = {
-  Aprovado: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  Reprovado: "bg-red-100 text-red-800 border-red-200",
-  Recuperação: "bg-amber-100 text-amber-800 border-amber-200",
-  "Re-recuperação": "bg-orange-100 text-orange-800 border-orange-200",
-  Transferido: "bg-sky-100 text-sky-800 border-sky-200",
-  "Em andamento": "bg-muted text-muted-foreground",
-};
-const Selo = ({ texto }: { texto: string }) => <Badge variant="outline" className={cn("whitespace-nowrap", COR[texto])}>{texto}</Badge>;
-
 export default function Boletim() {
-  const [ano, setAno] = useAnoBoletim();
-  const [selecionada, setSelecionada] = useState<{ id: string; aluno: string } | null>(null);
+  const [ano] = useAnoBoletim();
+  // O aluno fica no endereço: o "voltar" do navegador e o menu levam de volta à lista
+  const [params, setParams] = useSearchParams();
+  const alunoId = params.get("aluno");
+  const endereco = (novoAno: number, aluno: string | null) => ({ ano: String(novoAno), ...(aluno && { aluno }) });
   const [aberto, setAberto] = useState(false);
 
   const regras = useQuery({ queryKey: ["boletim-regras", ano], queryFn: () => boletimApi.regras(ano) });
   const matriculas = useQuery({ queryKey: ["matriculas", "boletim", ano], queryFn: () => boletimApi.matriculas(ano) });
 
-  // Ao trocar o ano, mantém o mesmo aluno se ele estiver matriculado
-  const matricula = matriculas.data?.find((m) => m.id === selecionada?.id)
-    ?? matriculas.data?.find((m) => m.aluno_id === selecionada?.aluno);
-  const erro = regras.error || matriculas.error;
+  // Ao trocar o ano, continua no mesmo aluno se ele estiver matriculado
+  const matricula = alunoId ? matriculas.data?.find((m) => m.aluno_id === alunoId) : undefined;
+  const mostrarLista = !matricula && !!regras.data && !!matriculas.data?.length;
+  const notas = useQuery({ queryKey: ["boletim-notas-ano", ano], queryFn: () => boletimApi.notasDoAno(ano), enabled: mostrarLista });
+  const erro = regras.error || matriculas.error || (mostrarLista && !notas.data ? notas.error : null);
 
   return (
     <div className="space-y-6">
@@ -55,7 +50,12 @@ export default function Boletim() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <SeletorAno ano={ano} onChange={setAno} />
+        {matricula && (
+          <Button variant="outline" asChild>
+            <Link to={{ search: `?ano=${ano}` }}><ArrowLeft className="mr-2 h-4 w-4" />Todos os alunos</Link>
+          </Button>
+        )}
+        <SeletorAno ano={ano} onChange={(novo) => setParams(endereco(novo, alunoId), { replace: true })} />
         <Popover open={aberto} onOpenChange={setAberto}>
           <PopoverTrigger asChild>
             <Button variant="outline" role="combobox" aria-label="Aluno" aria-expanded={aberto} className="w-full max-w-md justify-start rounded-lg font-normal">
@@ -73,7 +73,7 @@ export default function Boletim() {
                     <CommandItem
                       key={m.id}
                       value={`${m.alunos.nome} ${m.serie} ${m.turno} ${m.id}`}
-                      onSelect={() => { setSelecionada({ id: m.id, aluno: m.aluno_id }); setAberto(false); }}
+                      onSelect={() => { setParams(endereco(ano, m.aluno_id)); setAberto(false); }}
                     >
                       <span className="font-medium">{m.alunos.nome}</span>
                       <span className="ml-2 text-xs text-muted-foreground">{m.serie} - {m.turno}</span>
@@ -86,7 +86,7 @@ export default function Boletim() {
         </Popover>
       </div>
 
-      {regras.isLoading || matriculas.isLoading ? (
+      {regras.isLoading || matriculas.isLoading || (mostrarLista && notas.isLoading) ? (
         <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
       ) : erro ? (
         <Aviso>{mensagemDeErro(erro, "Erro ao carregar o boletim. Tente novamente.")}</Aviso>
@@ -95,7 +95,12 @@ export default function Boletim() {
       ) : !matriculas.data?.length ? (
         <Aviso>Nenhum aluno tem matrícula em {ano}. Cadastre a matrícula no perfil do aluno para lançar as notas.</Aviso>
       ) : !matricula ? (
-        <Aviso>Selecione um aluno para ver ou preencher o boletim. Só aparecem alunos com matrícula em {ano}.</Aviso>
+        <ListaDaTurma
+          matriculas={matriculas.data}
+          notas={notas.data ?? new Map()}
+          regras={regras.data}
+          linkDoAluno={(id) => `/boletim?${new URLSearchParams(endereco(ano, id))}`}
+        />
       ) : (
         <BoletimDoAluno key={matricula.id} matricula={matricula} regras={regras.data} />
       )}
@@ -129,6 +134,7 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
     trocarNoCache(campo, valor);
     try {
       await salvar.mutateAsync({ campo, valor });
+      queryClient.invalidateQueries({ queryKey: ["boletim-notas-ano"] });
     } catch (e) {
       // Só desfaz se nenhuma digitação mais nova ocupou o lugar
       if (valorEm(queryClient.getQueryData<Nota[]>(chave) ?? [], campo) === valor) trocarNoCache(campo, anterior);
