@@ -11,9 +11,9 @@ export function AppLayout({ children }: AppLayoutProps) {
     <SidebarProvider defaultOpen={false}>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
-        <div className="flex-1 flex flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <AppHeader />
-          <main className="flex-1 p-6 lg:p-8 animate-fade-in">{children}</main>
+          <main className="flex-1 p-4 md:p-6 lg:p-8 animate-fade-in">{children}</main>
         </div>
       </div>
     </SidebarProvider>

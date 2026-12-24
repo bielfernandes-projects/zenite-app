@@ -45,6 +45,7 @@ const fadeText = "whitespace-nowrap transition-opacity duration-200 group-data-[
 
 function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
   const { pathname } = useLocation();
+  const { setOpenMobile } = useSidebar();
 
   return (
     <SidebarGroup>
@@ -59,11 +60,13 @@ function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 asChild
+                className="h-10 md:h-8"
                 isActive={item.url === "/" ? pathname === "/" : pathname.startsWith(item.url)}
               >
                 <NavLink
                   to={item.url}
                   end={item.url === "/"}
+                  onClick={() => setOpenMobile(false)}
                   className="hover:bg-sidebar-accent/80 rounded-lg"
                   activeClassName="bg-sidebar-accent text-sidebar-primary-foreground font-medium shadow-md"
                 >
@@ -122,7 +125,7 @@ export function AppSidebar() {
           </p>
         </div>
       </SidebarHeader>
-      <SidebarContent className="py-4 flex flex-col justify-center overflow-x-hidden">
+      <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
         <NavGroup items={items} />
         <SidebarSeparator className="mx-4" />
         <NavGroup label="Financeiro" items={financeiroItems} />
