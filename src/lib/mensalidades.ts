@@ -51,8 +51,9 @@ function vencimentoDe(m: DadosMensalidade, parcela: number): string {
   return `${m.ano_letivo}-${dois(mes)}-${dois(Math.min(m.dia_vencimento ?? DIA_PADRAO, ultimoDia))}`;
 }
 
+/** Quem saiu não deve o que vence do dia da saída em diante. Mesma regra de `parcela_devida` no banco. */
 const noPeriodo = (m: DadosMensalidade, parcela: number) =>
-  parcela === 0 || (parcela >= (m.mes_inicio ?? 1) && (!m.data_saida || `${m.ano_letivo}-${dois(parcela)}-01` <= m.data_saida));
+  parcela === 0 || (parcela >= (m.mes_inicio ?? 1) && (!m.data_saida || vencimentoDe(m, parcela) < m.data_saida));
 
 export function calcularMensalidades(m: DadosMensalidade, hoje = hojeISO()) {
   const semValor = m.valor_mensalidade == null;
