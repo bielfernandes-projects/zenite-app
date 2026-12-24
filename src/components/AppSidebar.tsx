@@ -24,8 +24,9 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const items: NavItem[] = [
-  { title: "Início", url: "/", icon: Home },
+const inicioItems: NavItem[] = [{ title: "Início", url: "/", icon: Home }];
+
+const academicoItems: NavItem[] = [
   { title: "Alunos", url: "/alunos", icon: Users },
   { title: "Boletim", url: "/boletim", icon: BookOpenCheck },
   { title: "Documentos", url: "/documentos", icon: FileText },
@@ -125,7 +126,9 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
-        <NavGroup items={items} />
+        <NavGroup items={inicioItems} />
+        <SidebarSeparator className="mx-4" />
+        <NavGroup label="Acadêmico" items={academicoItems} />
         {role === "admin" && (
           <>
             <SidebarSeparator className="mx-4" />
