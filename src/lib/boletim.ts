@@ -127,3 +127,34 @@ export function calcularBoletim(disciplinas: Disciplina[], notas: Nota[], regras
 export function disciplinasDoBoletim(disciplinas: Disciplina[], serie: string, notas: Nota[]): Disciplina[] {
   return disciplinas.filter((d) => d.series.includes(serie) || notas.some((n) => n.disciplina_id === d.id));
 }
+
+export interface NotaDeRecuperacao { materia: string; valor: number | null }
+
+/** Uma linha por aluno: média de todas as matérias em cada bimestre e a situação do conjunto. */
+export function resumirBoletim({ linhas, completo, sugestao }: ReturnType<typeof calcularBoletim>) {
+  const quantos = linhas[0]?.resultado.bimestres.length ?? 0;
+  const bimestres = Array.from({ length: quantos }, (_, i) => {
+    const doBimestre = linhas.map((l) => l.resultado.bimestres[i]);
+    return {
+      media: mediaSimples(doBimestre.flatMap((b) => (b.media === null ? [] : [b.media]))),
+      completo: doBimestre.every((b) => b.completo),
+    };
+  });
+  const listar = (tipo: "recuperacao" | "re_recuperacao", aberta: "recuperacaoAberta" | "reRecuperacaoAberta"): NotaDeRecuperacao[] =>
+    linhas
+      .filter((l) => l.resultado[aberta])
+      .map((l) => ({ materia: l.disciplina.nome, valor: l.notas.find((n) => n.tipo === tipo)?.valor ?? null }));
+
+  const situacoes = linhas.map((l) => l.resultado.situacao);
+  const pendente = (["Em andamento", "Recuperação", "Re-recuperação"] as const).find((s) => situacoes.includes(s));
+  return {
+    bimestres,
+    media: arredondar(mediaSimples(bimestres.flatMap((b) => (b.media === null ? [] : [b.media])))),
+    /** Todas as provas do ano lançadas, com ou sem recuperação pendente. */
+    anoCompleto: bimestres.length > 0 && bimestres.every((b) => b.completo),
+    recuperacoes: listar("recuperacao", "recuperacaoAberta"),
+    reRecuperacoes: listar("re_recuperacao", "reRecuperacaoAberta"),
+    completo,
+    situacao: (sugestao ?? pendente ?? "Em andamento") as Situacao,
+  };
+}
