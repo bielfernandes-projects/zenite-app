@@ -114,6 +114,7 @@ zenite-app/
 | `/boletim/configuracao` | `BoletimConfig.tsx` | Média, bimestres, provas e matérias por série, por ano letivo |
 | `/importar` | `ImportStudents.tsx` | Importação de alunos via .docx com drag-and-drop |
 | `/documentos` | `Documents.tsx` | Criar/editar templates + gerar PDFs com tags dinâmicas |
+| `/financeiro/mensalidades` | `Mensalidades.tsx` | Situação das 13 mensalidades por aluno, pagamentos e relatórios PDF |
 | `/financeiro/produtos` | `Products.tsx` | CRUD de produtos (fardamento, material, taxa) |
 | `/financeiro/vendas` | `Sales.tsx` | Vendas com busca de aluno, seleção de itens, geração de recibo PDF |
 | `/perfil` | `Profile.tsx` | Perfil do usuário: nome, senha, avatar |
@@ -203,6 +204,10 @@ Histórico de matrículas por ano letivo. Cada linha = 1 ano letivo do aluno.
 #### Boletim: `boletim_config`, `avaliacoes`, `disciplinas`, `notas`
 
 Criadas em `supabase/migrations/20261224_boletim.sql`. Notas pertencem à matrícula e são gravadas pela função `salvar_nota`, que recusa boletim fechado.
+
+#### Mensalidades: `mensalidade_ajustes`, `mensalidade_pagamentos`
+
+Criadas em `supabase/migrations/20261225_mensalidades.sql`, a partir do ano letivo de 2026. Parcela 0 é a Matrícula; 1 a 12, os meses. Valor, vencimento, primeiro mês e data de saída do ano ficam em `matriculas`, preenchidos por gatilho a partir do cadastro. A situação é calculada em `src/lib/mensalidades.ts`; gravações passam por funções do banco que conferem os limites.
 
 #### `templates_documentos`
 

@@ -23,6 +23,7 @@ const breadcrumbMap: Record<string, string> = {
   "/boletim": "Boletim",
   "/boletim/configuracao": "Configuração do Boletim",
   "/documentos": "Documentos",
+  "/financeiro/mensalidades": "Mensalidades",
   "/financeiro/vendas": "Vendas",
   "/financeiro/produtos": "Produtos",
   "/perfil": "Meu Perfil",

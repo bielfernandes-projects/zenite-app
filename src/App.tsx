@@ -17,6 +17,7 @@ import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Boletim from "./pages/Boletim";
 import BoletimConfig from "./pages/BoletimConfig";
+import Mensalidades from "./pages/Mensalidades";
 import AdminUsers from "./pages/AdminUsers";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ function AppRoutes() {
                 <Route path="/documentos" element={<Documents />} />
                 <Route path="/importar" element={<ImportStudents />} />
                 <Route path="/perfil" element={<Profile />} />
+                <Route path="/financeiro/mensalidades" element={<Mensalidades />} />
                 <Route path="/financeiro/produtos" element={<Products />} />
                 <Route path="/financeiro/vendas" element={<Sales />} />
                 <Route

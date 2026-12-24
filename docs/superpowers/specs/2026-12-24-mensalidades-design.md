@@ -18,8 +18,8 @@ As demais regras abaixo são propostas do construtor.
 **Parcelas**
 - 13 por matrícula (aluno + ano): Matrícula, depois janeiro a dezembro. Todas com o mesmo valor, salvo ajuste.
 - A Matrícula vence na data da matrícula. As demais vencem no dia de vencimento do aluno; sem dia cadastrado, dia 10 (o padrão que a ficha já mostra). Se o mês não tem esse dia, vence no último dia do mês.
-- Quem entra durante o ano deve a Matrícula e os meses a partir do mês de entrada. Matrícula feita antes do ano letivo começa em janeiro. O primeiro mês pode ser corrigido (veterano cadastrado com atraso).
-- Quem sai (Transferido ou Desistente) deve até o mês da saída, inclusive. Sem data de saída informada, as parcelas continuam contando e a tela avisa que falta a data. Voltar para Ativo limpa a data.
+- Quem entra durante o ano deve a Matrícula e os meses a partir do mês de entrada. Matrícula feita antes do ano letivo começa em janeiro. Vale a data mais antiga entre a matrícula e o cadastro do aluno. O primeiro mês pode ser corrigido (veterano cadastrado com atraso).
+- Quem sai (Transferido ou Desistente) deve até o mês da saída, inclusive. Sem data de saída informada, as parcelas continuam contando e a tela avisa que falta a data. Mudar o status no cadastro, na matrícula ou no boletim registra a data do dia, que pode ser corrigida. Voltar para Ativo limpa a data.
 
 **Valores**
 - Valor e dia de vencimento são copiados do cadastro para a matrícula quando ela é criada. Mudar o cadastro depois não altera anos que já têm valor; a mudança do ano é feita em Mensalidades.
