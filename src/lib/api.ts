@@ -184,6 +184,7 @@ export interface Matricula {
   turno: string;
   status: "Ativo" | "Transferido" | "Desistente";
   data_matricula?: string;
+  data_saida?: string | null;
   created_at: string;
 }
 
@@ -216,6 +217,7 @@ export const matriculasApi = {
     turno: string;
     status: string;
     data_matricula?: string;
+    data_saida?: string | null;
   }) => {
     const { data, error } = await supabase
       .from("matriculas")
@@ -226,7 +228,7 @@ export const matriculasApi = {
     return data as Matricula;
   },
 
-  update: async (id: string, updates: Partial<Pick<Matricula, "ano_letivo" | "serie" | "turno" | "status" | "data_matricula">>) => {
+  update: async (id: string, updates: Partial<Pick<Matricula, "ano_letivo" | "serie" | "turno" | "status" | "data_matricula" | "data_saida">>) => {
     const { data, error } = await supabase
       .from("matriculas")
       .update(updates)
@@ -245,6 +247,10 @@ export const matriculasApi = {
     if (error) throw error;
   },
 };
+
+/** A mais recente, mesmo encerrada: é a de quem já saiu da escola. */
+export const ultimaMatricula = (aluno: AlunoComMatriculas) =>
+  aluno.matriculas?.reduce<Matricula | undefined>((a, b) => (a && a.ano_letivo > b.ano_letivo ? a : b), undefined);
 
 export function getMatriculaAtiva(aluno: AlunoComMatriculas | Aluno): Matricula | null {
   const matriculas = (aluno as AlunoComMatriculas).matriculas;

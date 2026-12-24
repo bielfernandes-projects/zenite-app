@@ -14,6 +14,10 @@ export const SHIFTS = ["Manhã", "Tarde"] as const;
 
 export const STATUSES = ["Ativo", "Transferido", "Desistente"] as const;
 
+/** Status de quem saiu da escola: exige a data de saída. */
+export const saiuDaEscola = (status?: string | null) => status === "Transferido" || status === "Desistente";
+export const rotuloSaida = (status?: string | null) => (status === "Desistente" ? "Data da desistência *" : "Data da transferência *");
+
 export const ENROLLMENT_STATUSES = ["Ativo", "Transferido", "Desistente"] as const;
 
 export const RACES = ["Branca", "Preta", "Parda", "Amarela", "Indígena", "Não Declarada"] as const;

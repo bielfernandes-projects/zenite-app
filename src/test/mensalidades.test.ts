@@ -24,8 +24,12 @@ describe("parcelas do ano", () => {
   it("quem entra em maio deve matrícula e maio a dezembro", () => {
     expect(calcularMensalidades(aluno({ mes_inicio: 5 }), "2026-01-01").parcelas.map((p) => p.parcela)).toEqual([0, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
-  it("quem sai deve até o mês da saída", () => {
-    expect(calcularMensalidades(aluno({ data_saida: "2026-03-01" }), "2026-12-31").parcelas.map((p) => p.parcela)).toEqual([0, 1, 2, 3]);
+  it.each([
+    ["2026-03-10", [0, 1, 2]],
+    ["2026-03-11", [0, 1, 2, 3]],
+    ["2026-01-05", [0]],
+  ])("quem sai em %s não deve o que vence desse dia em diante", (data_saida, devidas) => {
+    expect(calcularMensalidades(aluno({ data_saida }), "2026-12-31").parcelas.map((p) => p.parcela)).toEqual(devidas);
   });
   it("pagamento adiantado de quem saiu continua no recebido, sem gerar dívida", () => {
     const r = calcularMensalidades(aluno({ data_saida: "2026-01-15", ajustes: [{ parcela: 0, valor: 0, tipo: "ajuste" }], pagamentos: [pago(1, 480), pago(6, 200)] }), "2026-12-31");

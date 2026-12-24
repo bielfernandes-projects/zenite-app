@@ -38,6 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { rotuloSaida, saiuDaEscola } from "@/lib/constants";
 import {
   Popover,
   PopoverContent,
@@ -78,7 +79,9 @@ const matriculaSchema = z.object({
   turno: z.string().min(1, "Selecione o turno"),
   status: z.string().min(1, "Selecione o status"),
   data_matricula: z.string().min(1, "Campo obrigatório"),
-});
+  data_saida: z.string().nullable().optional(),
+}).refine((d) => !saiuDaEscola(d.status) || d.data_saida, { path: ["data_saida"], message: "Informe a data da saída" })
+  .transform((d) => ({ ...d, data_saida: saiuDaEscola(d.status) ? d.data_saida : null }));
 
 type MatriculaFormData = z.infer<typeof matriculaSchema>;
 
@@ -187,6 +190,7 @@ export default function StudentProfile() {
           turno: editingMatricula.turno,
           status: editingMatricula.status,
           data_matricula: editingMatricula.data_matricula || new Date().toISOString().split("T")[0],
+          data_saida: editingMatricula.data_saida ?? "",
         });
       } else {
         matriculaForm.reset({
@@ -724,6 +728,17 @@ export default function StudentProfile() {
                 <p className="text-xs text-destructive">{matriculaForm.formState.errors.status.message}</p>
               )}
             </div>
+
+            {saiuDaEscola(matriculaForm.watch("status")) && (
+              <div className="space-y-2">
+                <Label htmlFor="mat-saida">{rotuloSaida(matriculaForm.watch("status"))}</Label>
+                <Input id="mat-saida" type="date" {...matriculaForm.register("data_saida")} />
+                {matriculaForm.formState.errors.data_saida && (
+                  <p className="text-xs text-destructive">{matriculaForm.formState.errors.data_saida.message}</p>
+                )}
+                <p className="text-xs text-muted-foreground">As mensalidades que vencem desse dia em diante deixam de ser cobradas.</p>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Data da Matrícula *</Label>
