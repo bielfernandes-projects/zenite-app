@@ -389,7 +389,7 @@ export default function StudentProfile() {
                     <Separator />
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-sm">Mensalidade</span>
-                      <span className="font-medium">{formatCurrency(student.valormensalidade)}</span>
+                      <span className="font-medium">{student.bolsista_integral ? "Bolsista integral" : formatCurrency(student.valormensalidade)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground text-sm">Vencimento</span>
