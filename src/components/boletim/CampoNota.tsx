@@ -1,5 +1,5 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
-import { formatarNota, lerNota } from "@/lib/boletim";
+import { formatarNota, lerNota, mascararNota } from "@/lib/boletim";
 import { cn } from "@/lib/utils";
 
 interface CampoNotaProps {
@@ -59,7 +59,7 @@ export function CampoNota({ rotulo, valor, media, disabled, onSalvar }: CampoNot
       maxLength={5}
       value={texto}
       disabled={disabled}
-      onChange={(e) => { pendente.current = true; digitacao.current++; setTexto(e.target.value); }}
+      onChange={(e) => { pendente.current = true; digitacao.current++; setTexto(mascararNota(e.target.value)); }}
       onFocus={(e) => e.target.select()}
       onBlur={salvar}
       onKeyDown={aoTeclar}

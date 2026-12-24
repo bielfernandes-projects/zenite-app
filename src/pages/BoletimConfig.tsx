@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SeletorAno, useAnoBoletim } from "@/components/boletim/SeletorAno";
 import { boletimApi, mensagemDeErro, RegrasDoAno } from "@/lib/boletimApi";
-import { formatarNota, lerNota } from "@/lib/boletim";
+import { formatarNota, lerNota, mascararNota } from "@/lib/boletim";
 import { GRADES } from "@/lib/constants";
 
 type Executar = (acao: () => Promise<void>, sucesso?: string) => Promise<boolean>;
@@ -123,7 +123,7 @@ function Regras({ ano, regras, executar }: { ano: number; regras: RegrasDoAno | 
         <form onSubmit={salvar} className="flex flex-wrap items-end gap-4">
           <div>
             <Label htmlFor="media" className="mb-2 block">Média da escola</Label>
-            <Input id="media" inputMode="decimal" placeholder="Ex.: 7,0" value={media} onChange={(e) => setMedia(e.target.value)} className="w-32" />
+            <Input id="media" inputMode="decimal" placeholder="Ex.: 7,0" value={media} onChange={(e) => setMedia(mascararNota(e.target.value))} className="w-32" />
           </div>
           <div>
             <Label htmlFor="bimestres" className="mb-2 block">Bimestres</Label>
