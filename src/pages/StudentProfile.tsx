@@ -38,7 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { dataBR } from "@/lib/mensalidades";
+import { dataBR, hojeISO } from "@/lib/mensalidades";
 import { rotuloSaida, saiuDaEscola } from "@/lib/constants";
 import {
   Popover,
@@ -131,7 +131,7 @@ export default function StudentProfile() {
       serie: "",
       turno: "",
       status: "Ativo",
-      data_matricula: new Date().toISOString().split("T")[0],
+      data_matricula: hojeISO(),
     },
   });
 
@@ -190,7 +190,7 @@ export default function StudentProfile() {
           serie: editingMatricula.serie,
           turno: editingMatricula.turno,
           status: editingMatricula.status,
-          data_matricula: editingMatricula.data_matricula || new Date().toISOString().split("T")[0],
+          data_matricula: editingMatricula.data_matricula || hojeISO(),
           data_saida: editingMatricula.data_saida ?? "",
         });
       } else {
@@ -199,7 +199,7 @@ export default function StudentProfile() {
           serie: "",
           turno: "",
           status: "Ativo",
-          data_matricula: new Date().toISOString().split("T")[0],
+          data_matricula: hojeISO(),
         });
       }
     }

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { hojeISO } from "@/lib/mensalidades";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { alunosApi, matriculasApi, getMatriculaAtiva, ultimaMatricula, Aluno, Matricula } from "@/lib/api";
@@ -135,7 +136,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         turno: data.turno,
         status: saiu ? data.status! : "Ativo",
         ...(saiu && { data_saida }),
-        data_matricula: data.datadamatricula || new Date().toISOString().split("T")[0],
+        data_matricula: data.datadamatricula || hojeISO(),
       });
       return aluno;
     },
@@ -173,7 +174,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       serie,
       turno,
       status: "Ativo",
-      data_matricula: dataAlterada ? data.datadamatricula : new Date().toISOString().split("T")[0],
+      data_matricula: dataAlterada ? data.datadamatricula : hojeISO(),
     });
   };
 
@@ -237,7 +238,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       telefone_principal: 1,
       possuiirmao: false,
       bolsista_integral: false,
-      datadamatricula: new Date().toISOString().split("T")[0],
+      datadamatricula: hojeISO(),
     },
   });
 
@@ -277,7 +278,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         status: student.status,
         data_saida: ultimaMatricula(student)?.data_saida ?? "",
         anodamatricula: student.anodamatricula,
-        datadamatricula: student.datadamatricula || new Date().toISOString().split("T")[0],
+        datadamatricula: student.datadamatricula || hojeISO(),
         datanascimento: student.datanascimento,
         naturalidade: student.naturalidade,
         cidade: student.cidade,
@@ -325,7 +326,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       });
     } else {
       reset({
-        datadamatricula: new Date().toISOString().split("T")[0],
+        datadamatricula: hojeISO(),
         serie: "",
         turno: "Manhã",
         genero: "",

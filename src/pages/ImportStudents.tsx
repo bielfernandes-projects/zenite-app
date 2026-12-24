@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { hojeISO } from "@/lib/mensalidades";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCurrentEnrollment, parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
@@ -157,7 +158,7 @@ export default function ImportStudents() {
     mutationFn: async (toImport: ParsedStudent[]) => {
       let imported = 0;
       const errors: string[] = [];
-      const now = new Date().toISOString().split("T")[0];
+      const now = hojeISO();
       const currentYear = new Date().getFullYear();
 
       for (let i = 0; i < toImport.length; i += BATCH_SIZE) {

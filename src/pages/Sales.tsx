@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { hojeISO } from "@/lib/mensalidades";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
@@ -244,7 +245,7 @@ export default function Sales() {
       const a = document.createElement("a");
       a.href = url;
 
-      const dataStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const dataStr = hojeISO().replace(/-/g, "");
       const nomeArquivo = `Recibo_${selectedStudent.nome.replace(/\s+/g, "_")}_${dataStr}.pdf`;
       a.download = nomeArquivo;
 
