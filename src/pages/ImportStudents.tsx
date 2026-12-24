@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import {
+  ArrowLeft,
   Upload,
   Loader2,
   CheckCircle2,
@@ -238,6 +240,13 @@ export default function ImportStudents() {
 
   return (
     <div className="space-y-6">
+      <Button variant="ghost" size="sm" asChild>
+        <Link to="/alunos">
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Voltar para Alunos
+        </Link>
+      </Button>
+
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl font-bold">Importar Alunos</h1>

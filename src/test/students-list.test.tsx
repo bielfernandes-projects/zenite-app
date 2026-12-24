@@ -39,6 +39,11 @@ describe("Alunos: filtro de ano letivo", () => {
     expect(within(screen.getByText("Beto Pendente").closest("tr")!).getByText("2026")).toBeInTheDocument();
   });
 
+  it("leva à importação de fichas, que não fica mais no menu", async () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Importar" })).toHaveAttribute("href", "/alunos/importar");
+  });
+
   it("separa quem já está em 2027 de quem ainda está em 2026", async () => {
     renderPage();
     await screen.findByText("Ana Rematriculada");

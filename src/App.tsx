@@ -38,7 +38,8 @@ function AppRoutes() {
                 <Route path="/boletim" element={<Boletim />} />
                 <Route path="/boletim/configuracao" element={<BoletimConfig />} />
                 <Route path="/documentos" element={<Documents />} />
-                <Route path="/importar" element={<ImportStudents />} />
+                <Route path="/alunos/importar" element={<ImportStudents />} />
+                <Route path="/importar" element={<Navigate to="/alunos/importar" replace />} />
                 <Route path="/perfil" element={<Profile />} />
                 <Route path="/financeiro/mensalidades" element={<ProtectedRoute roles={["admin"]}><Mensalidades /></ProtectedRoute>} />
                 <Route path="/financeiro/produtos" element={<ProtectedRoute roles={["admin"]}><Products /></ProtectedRoute>} />

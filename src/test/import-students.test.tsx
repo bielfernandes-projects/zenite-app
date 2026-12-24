@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ImportStudents from "@/pages/ImportStudents";
 
@@ -18,7 +19,7 @@ vi.mock("@/lib/api", () => ({
 const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ImportStudents />
+      <MemoryRouter><ImportStudents /></MemoryRouter>
     </QueryClientProvider>
   );
 
