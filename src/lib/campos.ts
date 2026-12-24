@@ -79,6 +79,9 @@ export interface Campo {
 }
 
 /** Tudo que um modelo pode puxar do cadastro. É a única lista: editor, importador e PDF usam esta. */
+/** Bolsista integral não paga, mesmo com um valor antigo no cadastro. */
+const mensalidadeDe = (a: Aluno) => (a.bolsista_integral ? 0 : a.valormensalidade);
+
 export const CAMPOS: Campo[] = [
   { id: "nome_aluno", label: "Nome do aluno", grupo: "Aluno", valor: (a) => a.nome },
   { id: "data_nascimento", label: "Data de nascimento", grupo: "Aluno", valor: (a) => dataCurta(a.datanascimento) },
@@ -102,12 +105,12 @@ export const CAMPOS: Campo[] = [
   { id: "data_matricula", label: "Data da matrícula", grupo: "Escola", valor: (a, m) => dataCurta(m?.data_matricula || a.datadamatricula) },
   {
     id: "valor_mensalidade", label: "Mensalidade (R$)", grupo: "Escola",
-    valor: (a) => a.valormensalidade == null ? undefined
-      : `R$ ${Number(a.valormensalidade).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    valor: (a) => mensalidadeDe(a) == null ? undefined
+      : `R$ ${Number(mensalidadeDe(a)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
   },
   {
     id: "valor_mensalidade_extenso", label: "Mensalidade por extenso", grupo: "Escola",
-    valor: (a) => a.valormensalidade == null ? undefined : reaisPorExtenso(Number(a.valormensalidade)),
+    valor: (a) => mensalidadeDe(a) == null ? undefined : reaisPorExtenso(Number(mensalidadeDe(a))),
   },
   { id: "dia_vencimento", label: "Dia do vencimento", grupo: "Escola", valor: (a) => a.datadovencimento },
   { id: "data_atual", label: "Cidade e data de hoje", grupo: "Data", valor: formatarDataExtenso },

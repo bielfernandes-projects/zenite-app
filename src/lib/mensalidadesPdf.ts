@@ -58,7 +58,7 @@ export async function gerarRelatorioGeral(ano: number, filtros: string, alunos: 
     startY: fimDaTabela(doc) + 6,
     head: [["Aluno", "Série", "Turno", "Previsto", "Recebido", "Em atraso", "A vencer", "Parcelas em atraso", "Situação"]],
     body: alunos.map(({ m, r }) => [
-      m.alunos.nome + (m.status === "Ativo" ? "" : ` (${m.status})`), m.serie, m.turno,
+      m.alunos.nome + (m.valor_mensalidade === 0 ? " (Bolsa integral)" : "") + (m.status === "Ativo" ? "" : ` (${m.status})`), m.serie, m.turno,
       ...(r.situacao === "Sem valor" ? ["-", "-", "-", "-"] : [r.previsto, r.recebido, r.emAtraso, r.aVencer].map(reais)),
       r.atrasadas.map((p) => (p.parcela ? p.nome.slice(0, 3) : "Matr.")).join(", "), r.situacao,
     ]),

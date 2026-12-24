@@ -86,6 +86,7 @@ const studentSchema = z.object({
     z.string().nullable().optional()
   ),
   filiacaoresponsavelfin: z.string().nullable().optional(),
+  bolsista_integral: z.boolean().optional(),
   possuiirmao: z.boolean().nullable().optional(),
   nomeirmao: z.string().nullable().optional(),
   telefone2: z.string().nullable().optional(),
@@ -212,11 +213,13 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       raça: "Não declarada",
       telefone_principal: 1,
       possuiirmao: false,
+      bolsista_integral: false,
       datadamatricula: new Date().toISOString().split("T")[0],
     },
   });
 
   const possuiirmao = watch("possuiirmao", false);
+  const bolsista = watch("bolsista_integral", false);
   const cpfVal = watch("cpf");
   const rgVal = watch("rg");
   const cpfrespfinVal = watch("cpfrespfin");
@@ -267,6 +270,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         raça: student.raça,
         datadovencimento: student.datadovencimento,
         valormensalidade: student.valormensalidade,
+        bolsista_integral: student.bolsista_integral ?? false,
         nomedopai: student.nomedopai,
         rgdopai: student.rgdopai,
         cpfdopai: student.cpfdopai,
@@ -305,6 +309,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         raça: "Não declarada",
         telefone_principal: 1,
         possuiirmao: false,
+        bolsista_integral: false,
       });
     }
   }, [student, isEditing, open]);
@@ -485,7 +490,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <>
                     <div>
                       <Label htmlFor="valormensalidade">Mensalidade (R$)</Label>
-                      <Input id="valormensalidade" type="number" {...register("valormensalidade")} className={fieldClass} />
+                      <Input id="valormensalidade" type="number" {...register("valormensalidade")} readOnly={bolsista} className={cn(fieldClass, bolsista && "opacity-50")} />
                     </div>
                     <div>
                       <Label htmlFor="datadovencimento">Dia Vencimento</Label>
@@ -503,6 +508,17 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   </Select>
                 </div>
               </div>
+              {isAdmin && (
+                <div className="flex items-start space-x-2">
+                  <Checkbox id="bolsista_integral" className="mt-0.5" checked={bolsista} onCheckedChange={(c) => setValue("bolsista_integral", c === true)} />
+                  <div>
+                    <Label htmlFor="bolsista_integral">Bolsista integral</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Não paga matrícula nem mensalidades. Se já houver pagamento lançado no ano, mude o valor na aba Financeiro do aluno.
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="datadamatricula">Data da 1ª Matrícula *</Label>

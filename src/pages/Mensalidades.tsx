@@ -102,7 +102,7 @@ export default function Mensalidades() {
                         <tr key={m.id}>
                           <th scope="row" className="sticky left-0 z-10 border-b border-border bg-card px-3 py-2 text-left font-medium">
                             <Link to={`/alunos/${m.aluno_id}?aba=financeiro&ano=${ano}`} className="hover:underline">{m.alunos.nome}</Link>
-                            <span className="block text-xs font-normal text-muted-foreground">{m.serie} · {m.turno}{m.status !== "Ativo" && ` · ${m.status}`}</span>
+                            <span className="block text-xs font-normal text-muted-foreground">{m.serie} · {m.turno}{m.valor_mensalidade === 0 && " · Bolsa integral"}{m.status !== "Ativo" && ` · ${m.status}`}</span>
                           </th>
                           {r.situacao === "Sem valor" ? (
                             <td colSpan={14} className="border-b border-border px-3 text-sm text-muted-foreground">

@@ -28,6 +28,7 @@ export interface Aluno {
   raça?: string;
   datadovencimento?: number;
   valormensalidade?: number;
+  bolsista_integral?: boolean;
   situacao?: string;
   nomedopai?: string;
   rgdopai?: string;

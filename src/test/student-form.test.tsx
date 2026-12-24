@@ -147,6 +147,7 @@ describe("StudentForm: valores financeiros", () => {
     cep: "60191-156", logradouro: "Rua A", numero: "1", bairro: "Papicu", cidadetelefone: "Fortaleza", estadotelefone: "CE",
     cpfrespfin: "111.444.777-35", nometelefone1: "Maria", datadamatricula: "2026-01-06", valormensalidade: 490, datadovencimento: 5, matriculas: [],
   };
+  beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
   beforeEach(() => { updateAluno.mockReset().mockResolvedValue(completo); get.mockReset().mockResolvedValue(completo); });
   afterEach(() => { auth.role = "funcionario"; });
 
@@ -164,5 +165,20 @@ describe("StudentForm: valores financeiros", () => {
     auth.role = "admin";
     renderForm();
     expect(await screen.findByLabelText("Mensalidade (R$)")).toBeInTheDocument();
+  });
+
+  it("admin marca bolsista integral; funcionário não vê a opção", async () => {
+    auth.role = "admin";
+    const { unmount } = renderForm();
+    fireEvent.click(await screen.findByLabelText("Bolsista integral"));
+    expect(screen.getByLabelText("Mensalidade (R$)")).toHaveAttribute("readonly");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(updateAluno).toHaveBeenCalled());
+    expect(updateAluno.mock.calls[0][1]).toMatchObject({ bolsista_integral: true, valormensalidade: 490 });
+    unmount();
+    auth.role = "funcionario";
+    renderForm();
+    await screen.findByDisplayValue("Aluno Teste");
+    expect(screen.queryByLabelText("Bolsista integral")).toBeNull();
   });
 });
