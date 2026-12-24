@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PERFIS } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -82,7 +83,7 @@ export default function AdminUsers() {
           <h1 className="text-3xl font-bold text-foreground">Gerenciar Usuários</h1>
         </div>
         <p className="text-muted-foreground">
-          Defina quem tem acesso administrativo ao sistema.
+          Defina quem é da Direção e quem é Funcionário.
         </p>
       </div>
 
@@ -90,7 +91,7 @@ export default function AdminUsers() {
         <CardHeader className="border-b border-border">
           <CardTitle className="text-lg font-semibold">Usuários do Sistema</CardTitle>
           <CardDescription>
-            {users?.length ?? 0} usuário(s) cadastrado(s). Apenas administradores podem
+            {users?.length ?? 0} usuário(s) cadastrado(s). Apenas a Direção pode
             alterar perfis de outros usuários.
           </CardDescription>
         </CardHeader>
@@ -123,12 +124,12 @@ export default function AdminUsers() {
                       {u.role === "admin" ? (
                         <Badge className="bg-primary/10 text-primary border-primary/20">
                           <ShieldCheck className="h-3 w-3 mr-1" />
-                          Administrador
+                          {PERFIS.admin}
                         </Badge>
                       ) : (
                         <Badge variant="secondary">
                           <Shield className="h-3 w-3 mr-1" />
-                          Funcionário
+                          {PERFIS.funcionario}
                         </Badge>
                       )}
                     </TableCell>
@@ -142,8 +143,8 @@ export default function AdminUsers() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="funcionario">Funcionário</SelectItem>
-                          <SelectItem value="admin">Administrador</SelectItem>
+                          <SelectItem value="funcionario">{PERFIS.funcionario}</SelectItem>
+                          <SelectItem value="admin">{PERFIS.admin}</SelectItem>
                         </SelectContent>
                       </Select>
                     </TableCell>
@@ -163,10 +164,10 @@ export default function AdminUsers() {
         <CardContent className="pt-6 space-y-2 text-sm text-muted-foreground">
           <p className="font-medium text-foreground">Sobre perfis e convites</p>
           <p>
-            <strong>Funcionário:</strong> acesso padrão ao sistema (alunos, matrículas, financeiro, documentos).
+            <strong>{PERFIS.funcionario}:</strong> alunos, matrículas, boletins e documentos. Não vê o financeiro.
           </p>
           <p>
-            <strong>Administrador:</strong> acesso completo, incluindo a gestão de usuários.
+            <strong>{PERFIS.admin}:</strong> acesso completo, incluindo o financeiro e a gestão de usuários.
           </p>
           <p className="pt-2">
             Novos usuários devem ser criados pelo painel do Supabase (Authentication → Users).
@@ -182,8 +183,8 @@ export default function AdminUsers() {
             <AlertDialogTitle>Alterar perfil de {pendingChange?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingChange?.newRole === "admin"
-                ? "Este usuário terá acesso completo ao sistema, incluindo a gestão de outros usuários."
-                : "Este usuário terá acesso padrão ao sistema (sem gestão de outros usuários)."}
+                ? "Este usuário passará para a Direção, com acesso completo: financeiro e gestão de usuários."
+                : "Este usuário passará a Funcionário, sem acesso ao financeiro nem à gestão de usuários."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

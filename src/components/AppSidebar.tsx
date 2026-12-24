@@ -132,7 +132,7 @@ export function AppSidebar() {
             <SidebarSeparator className="mx-4" />
             <NavGroup label="Financeiro" items={financeiroItems} />
             <SidebarSeparator className="mx-4" />
-            <NavGroup label="Administração" items={adminItems} />
+            <NavGroup label="Direção" items={adminItems} />
           </>
         )}
       </SidebarContent>

@@ -105,7 +105,7 @@ export default function ProfilePage() {
     reader.readAsDataURL(file);
   };
 
-  const userName = user?.email?.split("@")[0] || "Admin";
+  const userName = user?.email?.split("@")[0] || "Usuário";
   const userInitials = userName.slice(0, 2).toUpperCase();
   const isSaving = updateProfileMutation.isPending || uploadAvatarMutation.isPending;
 

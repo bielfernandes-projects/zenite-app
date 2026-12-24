@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, UserRole } from "@/contexts/AuthContext";
+import { PERFIS } from "@/lib/constants";
 import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
@@ -29,8 +30,8 @@ export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
         <div className="text-center space-y-2 max-w-md">
           <h1 className="text-2xl font-bold text-foreground">Acesso negado</h1>
           <p className="text-muted-foreground">
-            Esta página exige perfil de {roles.join(" ou ")}.
-            Seu perfil atual é {role ?? "(sem perfil)"} — entre em contato com um administrador.
+            Esta página é só para {roles.map((r) => (r ? PERFIS[r] : "")).join(" ou ")}.
+            Seu perfil atual é {role ? PERFIS[role] : "(sem perfil)"}. Se precisar de acesso, fale com a Direção.
           </p>
         </div>
       </div>

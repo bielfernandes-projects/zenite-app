@@ -35,7 +35,7 @@ export function erroMensalidade(e: unknown, padrao = "Não foi possível salvar.
 /** Excluir aluno ou matrícula com pagamento é recusado pelo banco. */
 export const temPagamento = (e: unknown) =>
   (e as { code?: string } | null)?.code === "23503" && /mensalidade_pagamentos/.test((e as Error).message ?? "");
-export const MENSAGEM_TEM_PAGAMENTO = "Não dá para excluir: existem mensalidades pagas registradas. Um administrador precisa excluir os pagamentos em Financeiro antes.";
+export const MENSAGEM_TEM_PAGAMENTO = "Não dá para excluir: existem mensalidades pagas registradas. A Direção precisa excluir os pagamentos em Financeiro antes.";
 
 const SAIU = ["Transferido", "Desistente"];
 const CAMPOS = `*, alunos!inner(nome, status, responsavelfinanceiro, matriculas(ano_letivo)),
