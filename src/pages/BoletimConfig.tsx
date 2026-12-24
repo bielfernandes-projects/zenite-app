@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,12 @@ export default function BoletimConfig() {
   const queryClient = useQueryClient();
   const [ano, setAno] = useAnoBoletim();
   const { data: regras, isLoading, error } = useQuery({ queryKey: ["boletim-regras", ano], queryFn: () => boletimApi.regras(ano) });
+  const vazio = !isLoading && !error && !regras?.disciplinas.length;
+  const { data: anterior } = useQuery({
+    queryKey: ["boletim-regras", "anterior", ano],
+    queryFn: () => boletimApi.regrasAnteriores(ano),
+    enabled: vazio,
+  });
 
   // Uma gravação de cada vez, recarregando só na última: cliques seguidos não se atropelam
   const mutation = useMutation({
@@ -60,6 +66,26 @@ export default function BoletimConfig() {
         <p className="py-12 text-center text-destructive">{mensagemDeErro(error, "Erro ao carregar a configuração. Tente novamente.")}</p>
       ) : (
         <>
+          {vazio && anterior && (!regras || anterior.disciplinas.length > 0) && (
+            <Card className="rounded-xl border-accent bg-accent/30 shadow-sm">
+              <CardContent className="flex flex-wrap items-center gap-4 p-4">
+                <div className="mr-auto text-sm">
+                  <p className="font-medium">Aproveitar o que já foi cadastrado em {anterior.ano}?</p>
+                  <p className="text-muted-foreground">
+                    {regras
+                      ? `Copia as matérias com suas séries (${anterior.disciplinas.length}). A média e as provas de ${ano} ficam como estão.`
+                      : `Copia média ${formatarNota(anterior.media)}, ${anterior.bimestres} bimestres, provas (${anterior.avaliacoes.length}) e matérias com suas séries (${anterior.disciplinas.length}). Depois você pode ajustar só ${ano}.`}
+                  </p>
+                </div>
+                <Button
+                  disabled={mutation.isPending}
+                  onClick={() => executar(() => boletimApi.copiarAno(anterior, ano), `Configuração de ${anterior.ano} copiada para ${ano}!`)}
+                >
+                  <Copy className="mr-2 h-4 w-4" />Copiar de {anterior.ano}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
           <Regras key={`${ano}-${regras?.media}-${regras?.bimestres}`} ano={ano} regras={regras ?? null} executar={executar} />
           {regras && <Provas ano={ano} regras={regras} executar={executar} />}
           {regras && <Materias ano={ano} regras={regras} executar={executar} />}
