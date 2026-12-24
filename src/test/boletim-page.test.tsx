@@ -57,7 +57,7 @@ it("calcula, abre a recuperação e libera o resultado só no fim", async () => 
   expect(botao("Transferido")).toBeEnabled();
 
   digitar("1º bimestre, Parcial", "5");
-  digitar("1º bimestre, Bimestral", "6,5");
+  digitar("1º bimestre, Bimestral", "65");
   await waitFor(() => expect(campo("Recuperação")).toBeInTheDocument());
   expect(screen.getAllByText("5,8")).toHaveLength(2);
   expect(botao("Aprovado")).toBeDisabled();
@@ -75,7 +75,7 @@ it("calcula, abre a recuperação e libera o resultado só no fim", async () => 
 });
 
 it("recusa nota inválida sem salvar", () => {
-  digitar("1º bimestre, Parcial", "75");
+  digitar("1º bimestre, Parcial", "10,5");
   expect(campo("1º bimestre, Parcial")).toHaveAttribute("aria-invalid", "true");
   expect(api.salvarNota).not.toHaveBeenCalled();
 });

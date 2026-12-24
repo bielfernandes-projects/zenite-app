@@ -7,7 +7,18 @@ export interface RegrasDoAno extends RegrasBoletim { disciplinas: Disciplina[] }
 
 export type MatriculaDoBoletim = Matricula & { resultado?: Resultado | null; alunos: { nome: string } };
 
-export const ANOS_BOLETIM = [1, 0, -1, -2].map((d) => CURRENT_YEAR + d);
+/** Do ano que vem até 2024: em 1º de janeiro entra o ano seguinte, e os antigos continuam na lista. */
+export const anosDoBoletim = (anoAtual: number) => Array.from({ length: anoAtual + 1 - 2024 + 1 }, (_, i) => anoAtual + 1 - i);
+export const ANOS_BOLETIM = anosDoBoletim(CURRENT_YEAR);
+
+/** O que `destino` ainda não tem e pode ser trazido de `origem`; nada do que já existe é trocado. */
+export function oQueCopiar(origem: RegrasDoAno, destino: RegrasDoAno | null) {
+  return {
+    regras: destino ? null : { media: origem.media, bimestres: origem.bimestres },
+    provas: destino?.avaliacoes.length ? [] : origem.avaliacoes.map(({ nome }) => ({ nome })),
+    materias: destino?.disciplinas.length ? [] : origem.disciplinas.map(({ nome, series }) => ({ nome, series })),
+  };
+}
 
 /** Boletim com resultado confirmado ou aluno transferido não aceita mais notas. */
 export const boletimFechado = (m: Pick<MatriculaDoBoletim, "resultado" | "status">) => !!m.resultado || m.status === "Transferido";
@@ -42,6 +53,38 @@ export const boletimApi = {
       avaliacoes: (avaliacoes.data || []) as Avaliacao[],
       disciplinas: (disciplinas.data || []) as Disciplina[],
     };
+  },
+
+  /** Configuração mais recente antes de `ano`. */
+  regrasAnteriores: async (ano: number): Promise<(RegrasDoAno & { ano: number }) | null> => {
+    const { data, error } = await supabase
+      .from("boletim_config")
+      .select("ano_letivo")
+      .lt("ano_letivo", ano)
+      .order("ano_letivo", { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    if (!data?.length) return null;
+    const regras = await boletimApi.regras(data[0].ano_letivo);
+    return regras && { ...regras, ano: data[0].ano_letivo };
+  },
+
+  /** Se parar no meio, repetir completa o que faltou. */
+  copiarAno: async (origem: RegrasDoAno, ano: number) => {
+    const { regras, provas, materias } = oQueCopiar(origem, await boletimApi.regras(ano));
+    const doAno = <T,>(itens: T[]) => itens.map((item) => ({ ...item, ano_letivo: ano }));
+    if (regras) {
+      const { error } = await supabase.from("boletim_config").insert(doAno([regras]));
+      if (error) throw error;
+    }
+    if (provas.length) {
+      const { error } = await supabase.from("avaliacoes").insert(doAno(provas));
+      if (error) throw error;
+    }
+    if (materias.length) {
+      const { error } = await supabase.from("disciplinas").insert(doAno(materias));
+      if (error) throw error;
+    }
   },
 
   criarAno: async (ano: number, regras: { media: number; bimestres: number }) => {

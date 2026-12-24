@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarNota, lerNota, Nota, RegrasBoletim,
+  calcularBoletim, calcularDisciplina, disciplinasDoBoletim, formatarNota, lerNota, mascararNota, Nota, RegrasBoletim,
 } from "@/lib/boletim";
 
 const regras: RegrasBoletim = {
@@ -28,6 +28,13 @@ describe("lerNota", () => {
     expect(formatarNota(0)).toBe("0,0");
     expect(formatarNota(null)).toBe("");
   });
+});
+
+describe("mascararNota", () => {
+  it.each([
+    ["7", "7"], ["75", "7,5"], ["05", "0,5"], ["10", "10"], ["100", "10,0"], ["7.5", "7,5"], ["7,", "7,"],
+    ["1,0", "1,0"], ["7,55", "7,5"], ["7a", "7"], ["", ""],
+  ])("%s vira %s", (digitado, mostrado) => expect(mascararNota(digitado)).toBe(mostrado));
 });
 
 describe("calcularDisciplina", () => {

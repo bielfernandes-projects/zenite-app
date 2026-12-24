@@ -41,6 +41,15 @@ export function lerNota(texto: string): number | null | undefined {
   return valor <= 10 ? valor : undefined;
 }
 
+/** Põe a vírgula enquanto a pessoa digita: 75 vira 7,5. O 10 fica 10; para 1,0 basta digitar 1. */
+export function mascararNota(texto: string): string {
+  const [inteiro, ...resto] = texto.replace(/[^\d.,]/g, "").replace(/\./g, ",").split(",");
+  if (resto.length) return `${inteiro},${resto.join("").slice(0, 1)}`;
+  if (inteiro.length < 2 || inteiro === "10") return inteiro;
+  const casas = inteiro.startsWith("10") ? 2 : 1;
+  return `${inteiro.slice(0, casas)},${inteiro.slice(casas, casas + 1)}`;
+}
+
 export const formatarNota = (valor: number | null | undefined) =>
   valor === null || valor === undefined ? "" : valor.toFixed(1).replace(".", ",");
 
