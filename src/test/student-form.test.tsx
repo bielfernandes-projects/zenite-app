@@ -130,6 +130,49 @@ describe("StudentForm (edição)", () => {
       await salvar();
     });
 
+    const escolherStatus = async (status: string) => {
+      fireEvent.keyDown(screen.getAllByRole("combobox")[3], { key: "Enter" });
+      fireEvent.keyDown(await screen.findByRole("option", { name: status }), { key: "Enter" });
+    };
+
+    it("ao marcar desistente, exige a data e encerra a matrícula", async () => {
+      get.mockResolvedValue(completo);
+      renderForm();
+      await screen.findByLabelText("Ano Letivo");
+      expect(screen.queryByLabelText("Data da desistência *")).toBeNull();
+      await escolherStatus("Desistente");
+      const campo = await screen.findByLabelText("Data da desistência *");
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      expect(await screen.findByText("Informe a data da saída")).toBeInTheDocument();
+      expect(updateAluno).not.toHaveBeenCalled();
+      fireEvent.change(campo, { target: { value: "2026-01-05" } });
+      await salvar();
+      await waitFor(() => expect(updateMatricula).toHaveBeenCalledWith("m1", { status: "Desistente", data_saida: "2026-01-05" }));
+      expect(updateAluno.mock.calls[0][1]).toMatchObject({ status: "Desistente" });
+      expect(updateAluno.mock.calls[0][1]).not.toHaveProperty("data_saida");
+    });
+
+    it("quem desiste com o próximo ano já matriculado encerra os dois", async () => {
+      get.mockResolvedValue({ ...completo, matriculas: [matricula, { ...matricula, id: "m2", ano_letivo: 2027 }] });
+      renderForm();
+      await screen.findByLabelText("Ano Letivo");
+      await escolherStatus("Desistente");
+      fireEvent.change(await screen.findByLabelText("Data da desistência *"), { target: { value: "2026-08-03" } });
+      await salvar();
+      await waitFor(() => expect(updateMatricula).toHaveBeenCalledTimes(2));
+      expect(updateMatricula).toHaveBeenCalledWith("m2", { status: "Desistente", data_saida: "2026-08-03" });
+      expect(updateMatricula).toHaveBeenCalledWith("m1", { data_saida: "2026-08-03" });
+    });
+
+    it("voltar para ativo reabre a matrícula", async () => {
+      get.mockResolvedValue({ ...completo, status: "Desistente", matriculas: [{ ...matricula, status: "Desistente", data_saida: "2026-01-05" }] });
+      renderForm();
+      expect(await screen.findByLabelText("Data da desistência *")).toHaveValue("2026-01-05");
+      await escolherStatus("Ativo");
+      await salvar();
+      await waitFor(() => expect(updateMatricula).toHaveBeenCalledWith("m1", { status: "Ativo", data_saida: null }));
+    });
+
     it("não mexe na matrícula quando outros campos mudam", async () => {
       get.mockResolvedValue(completo);
       renderForm();

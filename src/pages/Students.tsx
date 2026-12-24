@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 import { StudentForm } from "@/components/StudentForm";
-import { alunosApi, Aluno, AlunoComMatriculas, getMatriculaAtiva } from "@/lib/api";
+import { alunosApi, Aluno, AlunoComMatriculas, ultimaMatricula, getMatriculaAtiva } from "@/lib/api";
 import jsPDF from "jspdf";
 import { applyPlugin } from "jspdf-autotable";
 applyPlugin(jsPDF);
@@ -120,7 +120,7 @@ export default function Students() {
 
   const alunos = (data?.items || []) as AlunoComMatriculas[];
 
-  const anoAtual = (s: AlunoComMatriculas) => getMatriculaAtiva(s)?.ano_letivo?.toString() ?? "";
+  const anoAtual = (s: AlunoComMatriculas) => (getMatriculaAtiva(s) ?? ultimaMatricula(s))?.ano_letivo?.toString() ?? "";
   const years = [...new Set([...alunos.map(anoAtual), ...selectedYears])].filter(Boolean).sort().reverse();
 
   const filtered = alunos.filter((s) => {

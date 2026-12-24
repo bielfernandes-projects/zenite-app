@@ -23,11 +23,11 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { alunosApi, matriculasApi, getMatriculaAtiva, Aluno } from "@/lib/api";
+import { alunosApi, matriculasApi, getMatriculaAtiva, ultimaMatricula, Aluno, Matricula } from "@/lib/api";
 import { maskCPF, maskRG, maskCEP, maskPhone } from "@/lib/masks";
 import { buscarCep, cepCompleto } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
-import { GRADES } from "@/lib/constants";
+import { GRADES, saiuDaEscola, rotuloSaida } from "@/lib/constants";
 
 const grades = GRADES;
 const shifts = ["Manhã", "Tarde"] as const;
@@ -52,6 +52,7 @@ const studentSchema = z.object({
   ano_letivo: z.coerce.number().nullable().optional(),
   genero: z.string().min(1, "Campo obrigatório"),
   status: z.string().nullable().optional(),
+  data_saida: z.string().nullable().optional(),
   anodamatricula: z.coerce.number().nullable().optional(),
   datadamatricula: z.string().min(1, "Campo obrigatório"),
   naturalidade: z.string().nullable().optional(),
@@ -95,7 +96,7 @@ const studentSchema = z.object({
   nometelefone3: z.string().nullable().optional(),
   telefone_principal: z.coerce.number().min(1).max(3).default(1),
   complemento: z.string().nullable().optional(),
-});
+}).refine((d) => !saiuDaEscola(d.status) || d.data_saida, { path: ["data_saida"], message: "Informe a data da saída" });
 
 type StudentFormData = z.infer<typeof studentSchema>;
 
@@ -124,14 +125,16 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: StudentFormData) => {
+    mutationFn: async ({ data_saida, ...data }: StudentFormData) => {
       const aluno = await alunosApi.create(data);
+      const saiu = saiuDaEscola(data.status);
       await matriculasApi.create({
         aluno_id: aluno.id,
         ano_letivo: data.ano_letivo || new Date().getFullYear(),
         serie: data.serie,
         turno: data.turno,
-        status: "Ativo",
+        status: saiu ? data.status! : "Ativo",
+        ...(saiu && { data_saida }),
         data_matricula: data.datadamatricula || new Date().toISOString().split("T")[0],
       });
       return aluno;
@@ -155,7 +158,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
   const syncMatricula = async (alunoId: string, data: StudentFormData) => {
     if (!student || !data.ano_letivo) return;
     const { serie, turno } = data;
-    const atual = getMatriculaAtiva(student) ?? student;
+    const atual = getMatriculaAtiva(student) ?? ultimaMatricula(student) ?? student;
     if (serie === atual.serie && turno === atual.turno && data.ano_letivo === atual.ano_letivo) return;
 
     const doAno = student.matriculas?.find((m) => m.ano_letivo === data.ano_letivo);
@@ -174,10 +177,30 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
     });
   };
 
+  // A saída fica na matrícula, de onde o financeiro e o painel leem.
+  const syncSaida = async (data: StudentFormData) => {
+    const ultima = student && ultimaMatricula(student);
+    if (!ultima) return;
+    const outras = student.matriculas.filter((m) => m !== ultima && m.status === "Ativo");
+    if (saiuDaEscola(data.status)) {
+      const data_saida = data.data_saida!;
+      if (data.status === student.status && data_saida === ultima.data_saida) return;
+      await matriculasApi.update(ultima.id, { status: data.status as Matricula["status"], data_saida });
+      for (const m of outras) {
+        if (m.ano_letivo >= Number(data_saida.slice(0, 4))) await matriculasApi.update(m.id, { data_saida });
+      }
+    } else if (saiuDaEscola(student.status) && !(data.ano_letivo && data.ano_letivo > ultima.ano_letivo)) {
+      // Voltou para a escola. Se for em um ano novo, a matrícula antiga continua encerrada.
+      await matriculasApi.update(ultima.id, { status: "Ativo", data_saida: null });
+      for (const m of outras) if (m.data_saida) await matriculasApi.update(m.id, { data_saida: null });
+    }
+  };
+
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: StudentFormData }) => {
+    mutationFn: async ({ id, data: { data_saida, ...data } }: { id: string; data: StudentFormData }) => {
       const aluno = await alunosApi.update(id, data as Partial<Aluno>);
       await syncMatricula(id, data);
+      await syncSaida({ ...data, data_saida });
       return aluno;
     },
     onSuccess: () => {
@@ -244,7 +267,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
     setCepStatus("");
     if (isEditing) {
       if (!student) return;
-      const matriculaAtual = getMatriculaAtiva(student) ?? student;
+      const matriculaAtual = getMatriculaAtiva(student) ?? ultimaMatricula(student) ?? student;
       reset({
         nome: student.nome,
         serie: matriculaAtual.serie,
@@ -252,6 +275,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         ano_letivo: matriculaAtual.ano_letivo,
         genero: student.genero ?? undefined,
         status: student.status,
+        data_saida: ultimaMatricula(student)?.data_saida ?? "",
         anodamatricula: student.anodamatricula,
         datadamatricula: student.datadamatricula || new Date().toISOString().split("T")[0],
         datanascimento: student.datanascimento,
@@ -363,7 +387,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
   const fieldToTab: Record<string, string> = {
     nome: "dados", datanascimento: "dados", genero: "dados", serie: "dados",
     turno: "dados", datadamatricula: "dados", anodamatricula: "dados",
-    ano_letivo: "dados", status: "dados", naturalidade: "dados",
+    ano_letivo: "dados", status: "dados", data_saida: "dados", naturalidade: "dados",
     cidade: "dados", estado: "dados", raça: "dados",
     valormensalidade: "dados", datadovencimento: "dados",
     nomedopai: "filiacao", rgdopai: "filiacao", cpfdopai: "filiacao",
@@ -473,6 +497,14 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   </Select>
                 </div>
               </div>
+              {saiuDaEscola(statusVal) && (
+                <div className="rounded-lg border border-border p-3">
+                  <Label htmlFor="data_saida">{rotuloSaida(statusVal)}</Label>
+                  <Input id="data_saida" type="date" {...register("data_saida")} className={cn(getFieldClass("data_saida"), "sm:w-1/2")} />
+                  {errors.data_saida && <p className="text-xs text-destructive mt-1">{errors.data_saida.message}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">As mensalidades que vencem desse dia em diante deixam de ser cobradas.</p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="datanascimento">Data de Nascimento *</Label>
