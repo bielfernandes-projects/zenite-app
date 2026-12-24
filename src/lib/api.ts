@@ -191,13 +191,11 @@ export interface Matricula {
 export type AlunoComMatriculas = Aluno & { matriculas: Matricula[] };
 
 export const matriculasApi = {
+  /** Matrículas de todos os anos que o perfil pode ver: a equipe vê todas; o professor(a), as das próprias turmas. */
   listAll: async () => {
-    const { data, error } = await supabase
-      .from("matriculas")
-      .select("*")
-      .order("data_matricula", { ascending: true });
+    const { data, error } = await supabase.rpc("matriculas_visiveis");
     if (error) throw error;
-    return (data || []) as Matricula[];
+    return (data || []) as Pick<Matricula, "id" | "aluno_id" | "ano_letivo" | "serie" | "turno" | "status">[];
   },
 
   list: async (alunoId: string) => {

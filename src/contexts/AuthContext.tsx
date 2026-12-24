@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
+import { PERFIS } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
-export type UserRole = "admin" | "funcionario" | "pendente" | null;
+export type UserRole = keyof typeof PERFIS | null;
 
 interface AuthContextType {
   user: User | null;
@@ -30,6 +32,7 @@ async function fetchRole(userId: string): Promise<UserRole> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<UserRole>(null);
@@ -107,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setRole(null);
+    // No mesmo computador, a próxima conta não pode ver o que a anterior carregou
+    queryClient.clear();
   };
 
   return (

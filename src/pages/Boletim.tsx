@@ -18,12 +18,14 @@ import { Selo } from "@/components/boletim/SeloSituacao";
 import { SeletorAno, useAnoBoletim } from "@/components/boletim/SeletorAno";
 import { boletimApi, boletimFechado, MatriculaDoBoletim, mensagemDeErro, RegrasDoAno } from "@/lib/boletimApi";
 import { calcularBoletim, CampoDaNota, disciplinasDoBoletim, formatarMediaBimestre, formatarNota, mesmoCampo, Nota, Resultado, siglasDasProvas, valorEm } from "@/lib/boletim";
+import { useAuth } from "@/contexts/AuthContext";
 import { logOperacao } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Decisao = Resultado | "Transferido";
 
 export default function Boletim() {
+  const professor = useAuth().role === "professor";
   const [ano] = useAnoBoletim();
   // O aluno fica no endereço: o "voltar" do navegador e o menu levam de volta à lista
   const [params, setParams] = useSearchParams();
@@ -44,9 +46,11 @@ export default function Boletim() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-2xl font-semibold text-foreground">Boletim</h2>
-        <Button variant="outline" asChild>
-          <Link to={`/boletim/configuracao?ano=${ano}`}><Settings className="mr-2 h-4 w-4" />Matérias, provas e média</Link>
-        </Button>
+        {!professor && (
+          <Button variant="outline" asChild>
+            <Link to={`/boletim/configuracao?ano=${ano}`}><Settings className="mr-2 h-4 w-4" />Matérias, provas e média</Link>
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -91,9 +95,13 @@ export default function Boletim() {
       ) : erro ? (
         <Aviso>{mensagemDeErro(erro, "Erro ao carregar o boletim. Tente novamente.")}</Aviso>
       ) : !regras.data ? (
-        <Aviso>O ano de {ano} ainda não foi configurado. Comece por "Matérias, provas e média".</Aviso>
+        <Aviso>O ano de {ano} ainda não foi configurado. {professor ? "Fale com a Secretaria." : 'Comece por "Matérias, provas e média".'}</Aviso>
       ) : !matriculas.data?.length ? (
-        <Aviso>Nenhum aluno tem matrícula em {ano}. Cadastre a matrícula no perfil do aluno para lançar as notas.</Aviso>
+        <Aviso>
+          {professor
+            ? `Nenhum aluno das suas turmas tem matrícula em ${ano}. Se faltar alguma turma, fale com a Direção.`
+            : `Nenhum aluno tem matrícula em ${ano}. Cadastre a matrícula no perfil do aluno para lançar as notas.`}
+        </Aviso>
       ) : !matricula ? (
         <ListaDaTurma
           matriculas={matriculas.data}
@@ -114,6 +122,7 @@ const Aviso = ({ children }: { children: React.ReactNode }) => (
 
 function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; regras: RegrasDoAno }) {
   const queryClient = useQueryClient();
+  const professor = useAuth().role === "professor"; // lança notas, mas quem fecha e reabre é a equipe
   const chave = useMemo(() => ["boletim-notas", matricula.id], [matricula.id]);
   const [decisao, setDecisao] = useState<Decisao | "Reabrir" | null>(null);
   const { data: notas, error } = useQuery({ queryKey: chave, queryFn: () => boletimApi.notas(matricula.id), refetchOnWindowFocus: false });
@@ -279,15 +288,19 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
         {fechado ? (
           <>
             <div className="mr-auto flex items-center gap-2 text-sm font-medium">Resultado final: <Selo texto={resultadoFinal!} /></div>
-            <Button variant="outline" onClick={() => setDecisao("Reabrir")}><LockOpen className="mr-2 h-4 w-4" />Reabrir boletim</Button>
+            {!professor && (
+              <Button variant="outline" onClick={() => setDecisao("Reabrir")}><LockOpen className="mr-2 h-4 w-4" />Reabrir boletim</Button>
+            )}
           </>
         ) : (
           <>
             <div className="mr-auto text-sm text-muted-foreground">
               {boletim.completo
                 ? <>Todas as notas foram lançadas. Resultado calculado: <Selo texto={boletim.sugestao!} /></>
-                : "Aprovado e Reprovado são liberados quando todas as notas estiverem preenchidas."}
+                : !professor && "Aprovado e Reprovado são liberados quando todas as notas estiverem preenchidas."}
+              {professor && " O resultado final é registrado pela Secretaria ou pela Direção."}
             </div>
+            {!professor && <>
             <Button disabled={!boletim.completo} className="bg-emerald-700 text-white hover:bg-emerald-800" onClick={() => setDecisao("Aprovado")}>
               <CheckCircle2 className="mr-2 h-4 w-4" />Aprovado
             </Button>
@@ -295,6 +308,7 @@ function BoletimDoAluno({ matricula, regras }: { matricula: MatriculaDoBoletim; 
               <XCircle className="mr-2 h-4 w-4" />Reprovado
             </Button>
             <Button variant="outline" onClick={() => setDecisao("Transferido")}><Truck className="mr-2 h-4 w-4" />Transferido</Button>
+            </>}
           </>
         )}
       </div>

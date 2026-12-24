@@ -24,11 +24,11 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const items: NavItem[] = [
+const items: (NavItem & { equipe?: boolean })[] = [
   { title: "Início", url: "/", icon: Home },
-  { title: "Alunos", url: "/alunos", icon: Users },
+  { title: "Alunos", url: "/alunos", icon: Users, equipe: true },
   { title: "Boletim", url: "/boletim", icon: ClipboardList },
-  { title: "Documentos", url: "/documentos", icon: FileText },
+  { title: "Documentos", url: "/documentos", icon: FileText, equipe: true },
 ];
 
 const financeiroItems: NavItem[] = [
@@ -84,6 +84,7 @@ function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
 export function AppSidebar() {
   const { setOpen } = useSidebar();
   const { signOut, role } = useAuth();
+  const daEquipe = role === "admin" || role === "funcionario";
   const [hovered, setHovered] = useState(false);
 
   const handleLogout = async () => {
@@ -125,7 +126,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
-        <NavGroup items={items} />
+        <NavGroup items={items.filter((i) => daEquipe || !i.equipe)} />
         {role === "admin" && (
           <>
             <SidebarSeparator className="mx-4" />

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import Boletim from "@/pages/Boletim";
@@ -7,6 +7,8 @@ import type { CampoDaNota, Nota } from "@/lib/boletim";
 import { CURRENT_YEAR } from "@/lib/constants";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+const auth = vi.hoisted(() => ({ role: "funcionario" }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ logOperacao: vi.fn() }));
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
@@ -36,7 +38,14 @@ const digitar = (nome: string, texto: string) => {
 };
 const botao = (name: string) => screen.getByRole("button", { name });
 
+const abrir = async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Boletim /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("link", { name: "Ana Lima" }));
+  await screen.findByLabelText("Matemática, 1º bimestre, Parcial");
+};
+
 beforeEach(async () => {
+  auth.role = "funcionario";
   Element.prototype.scrollIntoView = () => {};
   banco.notas = [];
   banco.falhar = false;
@@ -46,9 +55,7 @@ beforeEach(async () => {
     if (valor !== null) banco.notas.push({ ...c, valor } as Nota);
   });
   api.fechar.mockReset().mockImplementation(async (_: string, d: string) => { banco.matricula.resultado = d; });
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Boletim /></MemoryRouter></QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("link", { name: "Ana Lima" }));
-  await screen.findByLabelText("Matemática, 1º bimestre, Parcial");
+  await abrir();
 });
 
 it("calcula, abre a recuperação e libera o resultado só no fim", async () => {
@@ -101,4 +108,23 @@ it("a lista inicial mostra a turma e reflete as notas lançadas", async () => {
   expect(await screen.findByText("1º Ano · Manhã")).toBeInTheDocument();
   const linha = (await screen.findByRole("link", { name: "Ana Lima" })).closest("tr")!;
   await waitFor(() => expect(linha).toHaveTextContent("Ana Lima5,00Matemática sem nota–5,0Recuperação"));
+});
+
+it("professor(a) lança notas, mas não configura, fecha nem reabre", async () => {
+  cleanup();
+  auth.role = "professor";
+  await abrir();
+  digitar("1º bimestre, Parcial", "8");
+  digitar("1º bimestre, Bimestral", "9");
+  await waitFor(() => expect(api.salvarNota).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText(/registrado pela Secretaria ou pela Direção/)).toBeInTheDocument();
+  expect(botao("Imprimir boletim")).toBeInTheDocument();
+  for (const nome of ["Aprovado", "Reprovado", "Transferido"]) expect(screen.queryByRole("button", { name: nome })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Matérias, provas e média/ })).toBeNull();
+
+  cleanup();
+  banco.matricula.resultado = "Aprovado";
+  await abrir();
+  expect(campo("1º bimestre, Parcial")).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Reabrir boletim" })).toBeNull();
 });
