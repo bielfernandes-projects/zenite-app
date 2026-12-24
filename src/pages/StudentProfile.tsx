@@ -38,6 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { dataBR } from "@/lib/mensalidades";
 import { rotuloSaida, saiuDaEscola } from "@/lib/constants";
 import {
   Popover,
@@ -207,10 +208,8 @@ export default function StudentProfile() {
   const formatCurrency = (value?: number) =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);
 
-  const formatDate = (date?: string) => {
-    if (!date) return "—";
-    return new Date(date).toLocaleDateString("pt-BR");
-  };
+  // `new Date("2018-05-03")` é meia-noite em UTC e, no Brasil, mostraria o dia 2.
+  const formatDate = (date?: string) => dataBR(date) || "—";
 
   const handleDelete = () => {
     setDeletingAluno(true);
