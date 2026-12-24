@@ -54,3 +54,16 @@ it("professor(a) só vê Início e Boletim", () => {
   abrir();
   expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Início", "Boletim"]);
 });
+
+it("agrupa o menu em Início, Acadêmico, Financeiro e Direção", () => {
+  cleanup();
+  auth.role = "admin";
+  abrir();
+  const textos = [...document.querySelectorAll("[data-sidebar=group]")].map((g) => [...g.querySelectorAll("p, a")].map((e) => e.textContent));
+  expect(textos).toEqual([
+    ["Início"],
+    ["Acadêmico", "Alunos", "Boletim", "Documentos"],
+    ["Financeiro", "Mensalidades", "Vendas", "Produtos"],
+    ["Direção", "Usuários"],
+  ]);
+});

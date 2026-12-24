@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Users, FileText, LogOut, Package, ShoppingCart, UserCog, ClipboardList, Wallet, LucideIcon } from "lucide-react";
+import { Home, Users, FileText, LogOut, Package, ShoppingCart, UserCog, BookOpenCheck, Wallet, LucideIcon } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,10 +24,11 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const items: (NavItem & { equipe?: boolean })[] = [
-  { title: "Início", url: "/", icon: Home },
+const inicioItems: NavItem[] = [{ title: "Início", url: "/", icon: Home }];
+
+const academicoItems: (NavItem & { equipe?: boolean })[] = [
   { title: "Alunos", url: "/alunos", icon: Users, equipe: true },
-  { title: "Boletim", url: "/boletim", icon: ClipboardList },
+  { title: "Boletim", url: "/boletim", icon: BookOpenCheck },
   { title: "Documentos", url: "/documentos", icon: FileText, equipe: true },
 ];
 
@@ -126,7 +127,9 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
-        <NavGroup items={items.filter((i) => daEquipe || !i.equipe)} />
+        <NavGroup items={inicioItems} />
+        <SidebarSeparator className="mx-4" />
+        <NavGroup label="Acadêmico" items={academicoItems.filter((i) => daEquipe || !i.equipe)} />
         {role === "admin" && (
           <>
             <SidebarSeparator className="mx-4" />
