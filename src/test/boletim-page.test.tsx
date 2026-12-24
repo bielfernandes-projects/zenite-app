@@ -1,0 +1,93 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import Boletim from "@/pages/Boletim";
+import type { CampoDaNota, Nota } from "@/lib/boletim";
+import { CURRENT_YEAR } from "@/lib/constants";
+
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/api", () => ({ logOperacao: vi.fn() }));
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+
+const banco = vi.hoisted(() => ({ notas: [] as unknown[], matricula: {} as Record<string, unknown>, falhar: false }));
+const api = vi.hoisted(() => ({ salvarNota: vi.fn(), fechar: vi.fn() }));
+vi.mock("@/lib/boletimApi", async (original) => {
+  const real = await original<typeof import("@/lib/boletimApi")>();
+  return {
+    ...real,
+    boletimApi: {
+      regras: async () => ({
+        media: 7, bimestres: 1, avaliacoes: [{ id: "p", nome: "Parcial" }, { id: "b", nome: "Bimestral" }],
+        disciplinas: [{ id: "mat", nome: "Matemática", series: ["1º Ano"] }],
+      }),
+      matriculas: async () => [{ ...banco.matricula }],
+      notas: async () => [...banco.notas],
+      ...api,
+    },
+  };
+});
+
+const campo = (nome: string) => screen.getByLabelText(`Matemática, ${nome}`) as HTMLInputElement;
+const digitar = (nome: string, texto: string) => {
+  fireEvent.change(campo(nome), { target: { value: texto } });
+  fireEvent.blur(campo(nome));
+};
+const botao = (name: string) => screen.getByRole("button", { name });
+
+beforeEach(async () => {
+  Element.prototype.scrollIntoView = () => {};
+  banco.notas = [];
+  banco.falhar = false;
+  banco.matricula = { id: "m1", aluno_id: "a1", ano_letivo: CURRENT_YEAR, serie: "1º Ano", turno: "Manhã", status: "Ativo", resultado: null, alunos: { nome: "Ana Lima" } };
+  api.salvarNota.mockReset().mockImplementation(async (_: string, c: CampoDaNota, valor: number | null) => {
+    if (banco.falhar) throw new Error("rede");
+    if (valor !== null) banco.notas.push({ ...c, valor } as Nota);
+  });
+  api.fechar.mockReset().mockImplementation(async (_: string, d: string) => { banco.matricula.resultado = d; });
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Boletim /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("combobox", { name: "Aluno" }));
+  fireEvent.click(await screen.findByText("Ana Lima"));
+  await screen.findByLabelText("Matemática, 1º bimestre, Parcial");
+});
+
+it("calcula, abre a recuperação e libera o resultado só no fim", async () => {
+  expect(screen.getByText("Em andamento")).toBeInTheDocument();
+  expect(botao("Aprovado")).toBeDisabled();
+  expect(botao("Transferido")).toBeEnabled();
+
+  digitar("1º bimestre, Parcial", "5");
+  digitar("1º bimestre, Bimestral", "6,5");
+  await waitFor(() => expect(campo("Recuperação")).toBeInTheDocument());
+  expect(screen.getAllByText("5,8")).toHaveLength(2);
+  expect(botao("Aprovado")).toBeDisabled();
+
+  digitar("Recuperação", "7");
+  await waitFor(() => expect(botao("Aprovado")).toBeEnabled());
+  expect(screen.queryByLabelText("Matemática, Re-recuperação")).toBeNull();
+
+  fireEvent.click(botao("Aprovado"));
+  await waitFor(() => expect(botao("Confirmar")).toBeEnabled());
+  fireEvent.click(botao("Confirmar"));
+  expect(await screen.findByRole("button", { name: "Reabrir boletim" })).toBeInTheDocument();
+  expect(api.fechar).toHaveBeenCalledWith("m1", "Aprovado");
+  expect(campo("1º bimestre, Parcial")).toBeDisabled();
+});
+
+it("recusa nota inválida sem salvar", () => {
+  digitar("1º bimestre, Parcial", "75");
+  expect(campo("1º bimestre, Parcial")).toHaveAttribute("aria-invalid", "true");
+  expect(api.salvarNota).not.toHaveBeenCalled();
+});
+
+it("se falhar ao salvar, mantém o que foi digitado e deixa tentar de novo", async () => {
+  banco.falhar = true;
+  digitar("1º bimestre, Parcial", "8");
+  await waitFor(() => expect(campo("1º bimestre, Parcial")).toHaveAttribute("aria-invalid", "true"));
+  expect(campo("1º bimestre, Parcial").value).toBe("8,0");
+
+  banco.falhar = false;
+  fireEvent.blur(campo("1º bimestre, Parcial"));
+  await waitFor(() => expect(campo("1º bimestre, Parcial")).toHaveAttribute("aria-invalid", "false"));
+  expect(banco.notas).toHaveLength(1);
+});

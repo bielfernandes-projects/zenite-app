@@ -110,6 +110,8 @@ zenite-app/
 | `/` | `Dashboard.tsx` | Métricas, cards de turno, gráfico de matrículas por série e gênero (alunos ativos do ano letivo atual) |
 | `/alunos` | `Students.tsx` | Tabela CRUD com filtros multi-select, ordenação, PDF lista filtrada |
 | `/alunos/:id` | `StudentProfile.tsx` | Perfil completo + CRUD de matrículas + impressão de ficha |
+| `/boletim` | `Boletim.tsx` | Lançamento de notas por aluno/ano, resultado final e impressão (regras de cálculo em `lib/boletim.ts`) |
+| `/boletim/configuracao` | `BoletimConfig.tsx` | Média, bimestres, provas e matérias por série, por ano letivo |
 | `/importar` | `ImportStudents.tsx` | Importação de alunos via .docx com drag-and-drop |
 | `/documentos` | `Documents.tsx` | Criar/editar templates + gerar PDFs com tags dinâmicas |
 | `/financeiro/produtos` | `Products.tsx` | CRUD de produtos (fardamento, material, taxa) |
@@ -196,6 +198,11 @@ Histórico de matrículas por ano letivo. Cada linha = 1 ano letivo do aluno.
 | `status` | text | sim | Ativo / Concluído / Transferido / Cancelado |
 | `data_matricula` | text | — | Data da matrícula |
 | `created_at` | timestamp | auto | Data de criação |
+| `resultado` | text | — | Aprovado / Reprovado; preenchido fecha o boletim |
+
+#### Boletim: `boletim_config`, `avaliacoes`, `disciplinas`, `notas`
+
+Criadas em `supabase/migrations/20261224_boletim.sql`. Notas pertencem à matrícula e são gravadas pela função `salvar_nota`, que recusa boletim fechado.
 
 #### `templates_documentos`
 
