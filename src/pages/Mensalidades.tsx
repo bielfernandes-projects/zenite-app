@@ -92,7 +92,7 @@ export default function Mensalidades() {
                   <table className="w-full border-separate border-spacing-0 text-sm">
                     <thead className="bg-muted/50 text-xs text-muted-foreground">
                       <tr>
-                        <th scope="col" className="sticky left-0 z-10 min-w-48 border-b border-border bg-muted px-3 py-2 text-left font-medium">Aluno</th>
+                        <th scope="col" className="sticky left-0 z-10 min-w-36 border-b sm:min-w-48 border-border bg-muted px-3 py-2 text-left font-medium">Aluno</th>
                         {PARCELAS.map((p, i) => <th key={p} scope="col" title={p} className="border-b border-border px-1 font-medium">{i ? p.slice(0, 3) : "Matr."}</th>)}
                         <th scope="col" className="border-b border-border px-3 text-right font-medium">Em atraso</th>
                       </tr>

@@ -10,8 +10,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut } from "lucide-react";
+import { User, LogOut, Menu } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { profileApi } from "@/lib/api";
@@ -26,6 +27,8 @@ const breadcrumbMap: Record<string, string> = {
   "/financeiro/mensalidades": "Mensalidades",
   "/financeiro/vendas": "Vendas",
   "/financeiro/produtos": "Produtos",
+  "/importar": "Importar",
+  "/admin/usuarios": "Usuários",
   "/perfil": "Meu Perfil",
 };
 
@@ -57,6 +60,7 @@ export function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { setOpenMobile } = useSidebar();
   const breadcrumbs = getBreadcrumbs(location.pathname);
 
   const { data: profile } = useQuery({
@@ -75,19 +79,22 @@ export function AppHeader() {
   };
 
   return (
-    <header className="h-16 flex items-center justify-between border-b px-6 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2.5 mr-2">
-          <img src="/logo.png" alt="Logo" className="h-12 w-12 rounded-lg object-contain" />
-          <span className="text-xl font-bold text-[#01182C] whitespace-nowrap">Tia Neuma</span>
+    <header className="h-16 flex items-center justify-between gap-2 border-b px-3 md:px-6 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+      <div className="flex min-w-0 items-center gap-2 md:gap-4">
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 md:hidden" aria-label="Abrir menu" onClick={() => setOpenMobile(true)}>
+          <Menu className="!h-6 !w-6" />
+        </Button>
+        <div className="flex shrink-0 items-center gap-2.5 md:mr-2">
+          <img src="/logo.png" alt="Logo" className="h-10 w-10 rounded-lg object-contain md:h-12 md:w-12" />
+          <span className="hidden text-xl font-bold text-[#01182C] whitespace-nowrap md:inline">Tia Neuma</span>
         </div>
-        <Separator orientation="vertical" className="h-6" />
-        <nav className="flex items-center gap-2 text-sm">
+        <Separator orientation="vertical" className="hidden h-6 md:block" />
+        <nav className="flex min-w-0 items-center gap-2 text-sm">
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
-              <span key={idx} className="flex items-center gap-2">
-                {idx > 0 && <span className="text-muted-foreground/40">/</span>}
+              <span key={idx} className={isLast ? "flex min-w-0 items-center gap-2" : "hidden items-center gap-2 md:flex"}>
+                {idx > 0 && <span className="hidden text-muted-foreground/40 md:inline">/</span>}
                 {crumb.path && !isLast ? (
                   <Link
                     to={crumb.path}
@@ -96,7 +103,7 @@ export function AppHeader() {
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span className={isLast ? "font-semibold text-foreground" : "text-muted-foreground font-medium"}>
+                  <span className={isLast ? "truncate font-semibold text-foreground" : "text-muted-foreground font-medium"}>
                     {crumb.label}
                   </span>
                 )}
@@ -106,12 +113,12 @@ export function AppHeader() {
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Separator orientation="vertical" className="h-6" />
+      <div className="flex shrink-0 items-center gap-3">
+        <Separator orientation="vertical" className="hidden h-6 md:block" />
         
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-3 rounded-full hover:bg-accent transition-colors p-1.5 pr-3 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+            <button className="flex items-center gap-3 rounded-full hover:bg-accent transition-colors p-1.5 md:pr-3 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
               <Avatar className="h-8 w-8 ring-2 ring-primary/10">
                 {profile?.avatar_url && <AvatarImage src={profile.avatar_url} className="object-cover" />}
                 <AvatarFallback className="bg-gradient-to-br from-primary to-[#01182C] text-primary-foreground text-xs font-bold">

@@ -269,12 +269,12 @@ export default function StudentProfile() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Voltar
         </Button>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setPrintingFicha(true)}>
             <Printer className="h-4 w-4 mr-2" />
             Imprimir Ficha
@@ -335,7 +335,7 @@ export default function StudentProfile() {
       </Card>
 
       <Tabs value={tabValue} onValueChange={setTabValue} className="w-full">
-        <TabsList className="mb-6">
+        <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="personal" className="flex items-center gap-2">
             <User className="h-4 w-4" />
             Dados Pessoais
