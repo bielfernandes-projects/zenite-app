@@ -277,7 +277,7 @@ export default function StudentProfile() {
           <ArrowLeft className="h-4 w-4 mr-2" />
           Voltar
         </Button>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2">
           <Button variant="outline" size="sm" onClick={() => setPrintingFicha(true)}>
             <Printer className="h-4 w-4 mr-2" />
             Imprimir Ficha
@@ -308,8 +308,8 @@ export default function StudentProfile() {
         <CardContent className="pt-6">
           <div className="flex items-start gap-6">
             <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-2xl font-bold text-foreground">{student.nome}</h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                <h1 className="text-2xl font-bold text-foreground max-sm:text-xl">{student.nome}</h1>
                 <Badge
                   variant={student.situacao === "Ativo" ? "default" : "secondary"}
                   className={
@@ -338,14 +338,14 @@ export default function StudentProfile() {
       </Card>
 
       <Tabs value={tabValue === "financeiro" && !isAdmin ? "personal" : tabValue} onValueChange={setTabValue} className="w-full">
-        <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
+        <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start max-sm:flex max-sm:w-full max-sm:flex-nowrap max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1.5 max-sm:[&_svg]:hidden">
           <TabsTrigger value="personal" className="flex items-center gap-2">
             <User className="h-4 w-4" />
             Dados Pessoais
           </TabsTrigger>
           <TabsTrigger value="history" className="flex items-center gap-2">
             <BookOpen className="h-4 w-4" />
-            Histórico de Matrícula
+            <span>Histórico<span className="max-sm:sr-only"> de Matrícula</span></span>
           </TabsTrigger>
           {isAdmin && (
             <TabsTrigger value="financeiro" className="flex items-center gap-2">
@@ -367,31 +367,31 @@ export default function StudentProfile() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-4 space-y-3">
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Gênero</span>
                   <span className="font-medium">{student.genero || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Raça/Cor</span>
                   <span className="font-medium">{student.raça || "—"}</span>
                 </div>
                 <Separator />
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Naturalidade</span>
                   <span className="font-medium">{student.naturalidade || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Cidade/UF</span>
                   <span className="font-medium">{student.cidade ? `${student.cidade}/${student.estado}` : "—"}</span>
                 </div>
                 {isAdmin && (
                   <>
                     <Separator />
-                    <div className="flex justify-between">
+                    <div className="linha-dado">
                       <span className="text-muted-foreground text-sm">Mensalidade</span>
                       <span className="font-medium">{student.bolsista_integral ? "Bolsista integral" : formatCurrency(student.valormensalidade)}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="linha-dado">
                       <span className="text-muted-foreground text-sm">Vencimento</span>
                       <span className="font-medium">Dia {student.datadovencimento || 10}</span>
                     </div>
@@ -509,41 +509,41 @@ export default function StudentProfile() {
               </CardHeader>
               <CardContent className="pt-4 space-y-3">
                 <p className="text-muted-foreground text-sm font-medium">Outros dados do aluno(a)</p>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">RG</span>
                   <span className="font-medium">{student.rg || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">CPF</span>
                   <span className="font-medium">{student.cpf || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">NIS</span>
                   <span className="font-medium">{student.nis || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">CIA</span>
                   <span className="font-medium">{student.cia || "—"}</span>
                 </div>
                 <Separator />
                 <p className="text-muted-foreground text-sm font-medium">Dados do Cartório</p>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Nome do Cartório</span>
                   <span className="font-medium">{student.nomedocartorio || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Nº Termo</span>
                   <span className="font-medium">{student.numerodotermo || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Livro</span>
                   <span className="font-medium">{student.livro || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Folha</span>
                   <span className="font-medium">{student.folha || "—"}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="linha-dado">
                   <span className="text-muted-foreground text-sm">Matrícula Cartório</span>
                   <span className="font-medium">{student.matriculadocartorio || "—"}</span>
                 </div>
@@ -560,7 +560,7 @@ export default function StudentProfile() {
 
         <TabsContent value="history" className="space-y-6">
           <Card className="border-none shadow-sm">
-            <CardHeader className="border-b border-border flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 max-sm:space-y-0">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <GraduationCap className="h-4 w-4" />
                 Matrículas
@@ -576,8 +576,8 @@ export default function StudentProfile() {
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
+                <Table className="tabela-celular">
+                  <TableHeader className="max-sm:hidden">
                     <TableRow className="bg-muted/30">
                       <TableHead className="text-xs">Série</TableHead>
                       <TableHead className="text-xs">Ano Letivo</TableHead>
@@ -590,16 +590,16 @@ export default function StudentProfile() {
                   <TableBody>
                     {matriculas.map((m) => (
                       <TableRow key={m.id}>
-                        <TableCell className="font-medium">{m.serie}</TableCell>
-                        <TableCell>{m.ano_letivo}</TableCell>
-                        <TableCell>{m.turno}</TableCell>
-                        <TableCell>{m.data_matricula ? formatDate(m.data_matricula) : "—"}</TableCell>
-                        <TableCell>
+                        <TableCell className="celula-titulo font-medium">{m.serie}</TableCell>
+                        <TableCell data-rotulo="Ano letivo">{m.ano_letivo}</TableCell>
+                        <TableCell data-rotulo="Turno">{m.turno}</TableCell>
+                        <TableCell data-rotulo="Data da matrícula">{m.data_matricula ? formatDate(m.data_matricula) : "—"}</TableCell>
+                        <TableCell data-rotulo="Status">
                           <Badge variant="outline" className={getStatusBadgeColor(m.status)}>
                             {m.status}
                           </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="celula-acoes">
                           <div className="flex gap-1">
                             <Button
                               variant="ghost"

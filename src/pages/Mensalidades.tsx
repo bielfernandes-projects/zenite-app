@@ -54,12 +54,12 @@ export default function Mensalidades() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:w-full max-sm:[&>button]:px-2.5 max-sm:[&>button]:text-[13px]">
         <SeletorAno ano={ano} anos={ANOS_MENSALIDADES} onChange={setAno} />
         <Filtro rotulo="Série" todos="Todas as séries" valor={serie} opcoes={GRADES} onChange={setSerie} />
         <Filtro rotulo="Turno" todos="Todos os turnos" valor={turno} opcoes={SHIFTS} onChange={setTurno} />
         <Filtro rotulo="Situação" todos="Todas as situações" valor={situacao} opcoes={["Adimplente", "Inadimplente", "Sem valor"] satisfies SituacaoAluno[]} onChange={setSituacao} />
-        <div className="relative min-w-56 flex-1">
+        <div className="relative min-w-56 flex-1 max-sm:col-span-2">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Buscar aluno" placeholder="Buscar aluno..." className="rounded-lg pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
@@ -71,7 +71,7 @@ export default function Mensalidades() {
         : (
           <>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Cartao rotulo="Recebido" valor={reais(total.recebido)} />
+              <Cartao className="max-lg:col-span-2" rotulo="Recebido" valor={reais(total.recebido)} />
               <Cartao rotulo="Em atraso" valor={reais(total.emAtraso)} alerta={total.emAtraso > 0} />
               <Cartao rotulo="A vencer" valor={reais(total.aVencer)} />
               <Cartao rotulo="Adimplentes" valor={String(total.adimplentes)} />
@@ -89,23 +89,23 @@ export default function Mensalidades() {
             {!visiveis.length ? <Aviso>Nenhum aluno com esses filtros.</Aviso> : (
               <Card className="overflow-hidden rounded-xl shadow-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full border-separate border-spacing-0 text-sm">
-                    <thead className="bg-muted/50 text-xs text-muted-foreground">
+                  <table className="w-full border-separate border-spacing-0 text-sm max-sm:block">
+                    <thead className="max-sm:hidden bg-muted/50 text-xs text-muted-foreground">
                       <tr>
                         <th scope="col" className="sticky left-0 z-10 min-w-36 border-b sm:min-w-48 border-border bg-muted px-3 py-2 text-left font-medium">Aluno</th>
                         {PARCELAS.map((p, i) => <th key={p} scope="col" title={p} className="border-b border-border px-1 font-medium">{i ? p.slice(0, 3) : "Matr."}</th>)}
                         <th scope="col" className="border-b border-border px-3 text-right font-medium">Em atraso</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="max-sm:block">
                       {visiveis.map(({ m, r }) => (
-                        <tr key={m.id}>
-                          <th scope="row" className="sticky left-0 z-10 border-b border-border bg-card px-3 py-2 text-left font-medium">
+                        <tr key={m.id} className="max-sm:grid max-sm:grid-cols-5 max-sm:gap-x-1 max-sm:gap-y-1 max-sm:border-b max-sm:border-border max-sm:p-3 max-sm:last:border-b-0">
+                          <th scope="row" className="sticky left-0 z-10 border-b border-border bg-card px-3 py-2 text-left font-medium max-sm:static max-sm:col-span-3 max-sm:border-0 max-sm:p-0 max-sm:pb-1.5">
                             <Link to={`/alunos/${m.aluno_id}?aba=financeiro&ano=${ano}`} className="hover:underline">{m.alunos.nome}</Link>
                             <span className="block text-xs font-normal text-muted-foreground">{m.serie} · {m.turno}{m.valor_mensalidade === 0 && " · Bolsa integral"}{m.status !== "Ativo" && ` · ${m.status}`}</span>
                           </th>
                           {r.situacao === "Sem valor" ? (
-                            <td colSpan={14} className="border-b border-border px-3 text-sm text-muted-foreground">
+                            <td colSpan={14} className="border-b border-border px-3 text-sm text-muted-foreground max-sm:col-span-5 max-sm:border-0 max-sm:p-0">
                               <Selo texto="Sem valor" /> <Link to={`/alunos/${m.aluno_id}?aba=financeiro&ano=${ano}`} className="ml-2 underline">Definir mensalidade</Link>
                             </td>
                           ) : (
@@ -113,22 +113,23 @@ export default function Mensalidades() {
                               {PARCELAS.map((nome, i) => {
                                 const p = r.parcelas.find((x) => x.parcela === i);
                                 return (
-                                  <td key={nome} className="border-b border-border px-0.5 py-1 text-center">
+                                  <td key={nome} className="border-b border-border px-0.5 py-1 text-center max-sm:border-0 max-sm:p-0">
                                     {p ? (
                                       <button
                                         type="button"
                                         aria-label={`${m.alunos.nome}, ${nome}: ${p.situacao}`}
                                         title={`${nome}: ${p.situacao}. Valor ${reais(p.valor)}, pago ${reais(p.pago)}`}
                                         onClick={() => setAberta({ id: m.id, parcela: i })}
-                                        className={cn("h-8 w-full min-w-14 whitespace-nowrap rounded-md border px-1 text-xs transition-shadow hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", COR[p.situacao])}
+                                        className={cn("h-8 w-full min-w-14 whitespace-nowrap rounded-md border px-1 text-xs max-sm:h-11 max-sm:min-w-0 max-sm:px-0 max-sm:text-[11px] max-sm:leading-tight transition-shadow hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", COR[p.situacao])}
                                       >
+                                        <MesNoCelular nome={nome} />
                                         {CURTO[p.situacao]}
                                       </button>
-                                    ) : <span title="Fora do período do aluno" className="text-muted-foreground/50">–</span>}
+                                    ) : <span title="Fora do período do aluno" className="text-muted-foreground/50 max-sm:flex max-sm:h-11 max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:text-[11px] max-sm:leading-tight"><MesNoCelular nome={nome} />–</span>}
                                   </td>
                                 );
                               })}
-                              <td className={cn("whitespace-nowrap border-b border-border px-3 text-right tabular-nums", r.emAtraso > 0 && "font-semibold text-destructive")}>{reais(r.emAtraso)}</td>
+                              <td className={cn("whitespace-nowrap border-b border-border px-3 text-right tabular-nums max-sm:col-span-2 max-sm:col-start-4 max-sm:row-start-1 max-sm:border-0 max-sm:p-0", r.emAtraso > 0 && "font-semibold text-destructive")}><span className="block text-xs font-normal text-muted-foreground sm:hidden">Em atraso</span>{reais(r.emAtraso)}</td>
                             </>
                           )}
                         </tr>
@@ -145,6 +146,9 @@ export default function Mensalidades() {
   );
 }
 
+/** Sem o cabeçalho da tabela no celular, cada parcela mostra o próprio mês. */
+const MesNoCelular = ({ nome }: { nome: string }) => <span className="block font-semibold sm:hidden">{nome === "Matrícula" ? "Matr." : nome.slice(0, 3)}</span>;
+
 const Aviso = ({ children }: { children: React.ReactNode }) => (
   <Card className="rounded-xl shadow-sm"><CardContent className="py-12 text-center text-sm text-muted-foreground">{children}</CardContent></Card>
 );
@@ -153,10 +157,11 @@ const Alerta = ({ children }: { children: React.ReactNode }) => (
     <AlertTriangle className="h-4 w-4 shrink-0" /><p className="flex flex-wrap items-center gap-x-2">{children}</p>
   </div>
 );
-const Cartao = ({ rotulo, valor, alerta }: { rotulo: string; valor: string; alerta?: boolean }) => (
-  <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+/** A letra acompanha a largura da tela, para valores na casa do milhão caberem em meia tela de celular. */
+const Cartao = ({ rotulo, valor, alerta, className }: { rotulo: string; valor: string; alerta?: boolean; className?: string }) => (
+  <div className={cn("min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm max-sm:px-3 max-sm:py-3", className)}>
     <dt className="text-sm text-muted-foreground">{rotulo}</dt>
-    <dd className={cn("mt-1 text-xl font-semibold tabular-nums", alerta && "text-destructive")}>{valor}</dd>
+    <dd className={cn("mt-1 whitespace-nowrap text-[clamp(0.8125rem,4.2vw,1.25rem)] font-semibold tabular-nums lg:text-base xl:text-xl", alerta && "text-destructive")}>{valor}</dd>
   </div>
 );
 function Filtro({ rotulo, todos, valor, opcoes, onChange }: { rotulo: string; todos: string; valor: string; opcoes: readonly string[]; onChange: (v: string) => void }) {

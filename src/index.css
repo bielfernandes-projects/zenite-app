@@ -119,6 +119,65 @@
   }
 }
 
+@layer components {
+  /* Rótulo à esquerda e valor à direita; valor comprido quebra em vez de vazar. */
+  .linha-dado {
+    @apply flex justify-between gap-4;
+  }
+  .linha-dado > :first-child {
+    @apply shrink-0;
+  }
+  .linha-dado > :last-child {
+    @apply min-w-0 text-right [overflow-wrap:anywhere];
+  }
+
+  /* No celular cada linha da tabela vira um bloco: `data-rotulo` faz o papel do cabeçalho.
+     Em tabela que encosta na borda do card, use --margem para afastar o conteúdo. */
+  @media (max-width: 639px) {
+    .tabela-celular,
+    .tabela-celular tbody {
+      display: block;
+    }
+    .tabela-celular tbody tr {
+      display: block;
+      position: relative;
+      padding: 0.875rem var(--margem, 0);
+    }
+    .tabela-celular tbody td:not(.hidden) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      max-width: none;
+      overflow: visible;
+      padding: 0.1875rem 0;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .tabela-celular tbody td[data-rotulo]::before {
+      content: attr(data-rotulo);
+      flex-shrink: 0;
+      @apply text-xs font-normal text-muted-foreground;
+    }
+    .tabela-celular tbody td.celula-titulo {
+      justify-content: flex-start;
+      padding-right: 4.5rem;
+      text-align: left;
+    }
+    .tabela-celular tbody td.celula-acoes {
+      position: absolute;
+      right: var(--margem, 0);
+      top: 0.625rem;
+      padding: 0;
+    }
+    .tabela-celular tbody td[colspan] {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+}
+
 @layer utilities {
   .glass-effect {
     @apply backdrop-blur-xl bg-white/80 border border-white/20 shadow-xl;

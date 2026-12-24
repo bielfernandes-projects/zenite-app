@@ -145,7 +145,7 @@ function Provas({ ano, regras, executar }: { ano: number; regras: RegrasDoAno; e
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-3">
         {regras.avaliacoes.map((a) => (
-          <div key={a.id} className="flex items-center gap-1">
+          <div key={a.id} className="flex items-center gap-1 max-sm:w-full">
             <NomeEditavel nome={a.nome} rotulo={`Nome da nota ${a.nome}`} onSalvar={(nome) => executar(() => boletimApi.renomearAvaliacao(a.id, nome))} />
             <Excluir nome={a.nome} onExcluir={() => executar(() => boletimApi.excluirAvaliacao(a.id))} />
           </div>
@@ -165,18 +165,18 @@ function Materias({ ano, regras, executar }: { ano: number; regras: RegrasDoAno;
       </CardHeader>
       <CardContent className="space-y-4">
         {regras.disciplinas.length > 0 && (
-          <Table>
-            <TableHeader>
+          <Table className="max-sm:block">
+            <TableHeader className="max-sm:hidden">
               <TableRow className="bg-muted/30">
                 <TableHead className="min-w-48">Matéria</TableHead>
                 {GRADES.map((g) => <TableHead key={g} className="whitespace-nowrap px-2 text-center">{g}</TableHead>)}
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-sm:block">
               {regras.disciplinas.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell>
+                <TableRow key={d.id} className="max-sm:relative max-sm:grid max-sm:grid-cols-4 max-sm:gap-y-3 max-sm:py-3">
+                  <TableCell className="max-sm:col-span-4 max-sm:p-0 max-sm:pr-10">
                     <NomeEditavel nome={d.nome} rotulo={`Nome da matéria ${d.nome}`} onSalvar={(nome) => executar(() => boletimApi.atualizarDisciplina(d.id, { nome }))} />
                   </TableCell>
                   <SeriesDaMateria
@@ -185,7 +185,7 @@ function Materias({ ano, regras, executar }: { ano: number; regras: RegrasDoAno;
                     series={d.series}
                     onSalvar={(series) => executar(() => boletimApi.atualizarDisciplina(d.id, { series }))}
                   />
-                  <TableCell>
+                  <TableCell className="max-sm:absolute max-sm:right-0 max-sm:top-3.5 max-sm:p-0">
                     <Excluir nome={d.nome} onExcluir={() => executar(() => boletimApi.excluirDisciplina(d.id))} />
                   </TableCell>
                 </TableRow>
@@ -215,7 +215,8 @@ function SeriesDaMateria({ materia, series, onSalvar }: { materia: string; serie
   return (
     <>
       {GRADES.map((g) => (
-        <TableCell key={g} className="px-2 text-center">
+        <TableCell key={g} className="px-2 text-center max-sm:p-0">
+          <span aria-hidden className="mb-1 block text-xs text-muted-foreground sm:hidden">{g.replace("Infantil", "Inf.")}</span>
           <Checkbox aria-label={`${materia} no ${g}`} checked={marcadas.includes(g)} onCheckedChange={() => alternar(g)} />
         </TableCell>
       ))}
@@ -238,7 +239,7 @@ function NomeEditavel({ nome, rotulo, onSalvar }: { nome: string; rotulo: string
       onChange={(e) => setTexto(e.target.value)}
       onBlur={salvar}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="h-9 w-44"
+      className="h-9 w-44 max-sm:w-full"
     />
   );
 }
@@ -264,8 +265,8 @@ function Adicionar({ rotulo, onAdicionar }: { rotulo: string; onAdicionar: (nome
     if (nome.trim() && (await onAdicionar(nome.trim()))) setNome("");
   };
   return (
-    <form onSubmit={enviar} className="flex items-center gap-2">
-      <Input aria-label={rotulo} placeholder={rotulo} value={nome} onChange={(e) => setNome(e.target.value)} className="h-9 w-44" />
+    <form onSubmit={enviar} className="flex items-center gap-2 max-sm:w-full">
+      <Input aria-label={rotulo} placeholder={rotulo} value={nome} onChange={(e) => setNome(e.target.value)} className="h-9 w-44 max-sm:min-w-0 max-sm:flex-1" />
       <Button type="submit" size="sm" variant="outline"><Plus className="mr-1 h-4 w-4" />Adicionar</Button>
     </form>
   );

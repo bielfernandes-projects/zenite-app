@@ -77,7 +77,7 @@ export default function AdminUsers() {
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <UserCog className="h-7 w-7 text-primary" />
-          <h1 className="text-3xl font-bold text-foreground">Gerenciar Usuários</h1>
+          <h1 className="text-3xl font-bold text-foreground max-sm:text-2xl">Gerenciar Usuários</h1>
         </div>
         <p className="text-muted-foreground">
           Defina quem é da Direção e quem é Funcionário.
@@ -98,8 +98,8 @@ export default function AdminUsers() {
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : users && users.length > 0 ? (
-            <Table>
-              <TableHeader>
+            <Table className="tabela-celular">
+              <TableHeader className="max-sm:hidden">
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>Perfil</TableHead>
@@ -109,7 +109,7 @@ export default function AdminUsers() {
               <TableBody>
                 {users.map((u) => (
                   <TableRow key={u.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="celula-titulo font-medium max-sm:!pr-0">
                       <div className="flex flex-col">
                         <span>{u.display_name || "(sem nome)"}</span>
                         <span className="text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export default function AdminUsers() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-rotulo="Perfil">
                       {u.role === "admin" ? (
                         <Badge className="bg-primary/10 text-primary border-primary/20">
                           <ShieldCheck className="h-3 w-3 mr-1" />
@@ -138,7 +138,7 @@ export default function AdminUsers() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-rotulo="Alterar perfil" className="text-right">
                       <Select
                         value={u.role === "pendente" ? "" : u.role}
                         onValueChange={(v) => handleRoleChange(u.id, v as "admin" | "funcionario", u.display_name ? `${u.display_name} (${u.email})` : u.email)}

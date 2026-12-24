@@ -136,7 +136,7 @@ export default function ProfilePage() {
           <CardDescription>Altere sua foto e nome de exibição.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 max-sm:flex-col max-sm:items-start max-sm:gap-4">
             <div className="relative group">
               <Avatar className="h-24 w-24 ring-4 ring-primary/10 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
                 {avatarPreview && <AvatarImage src={avatarPreview} className="object-cover" />}
@@ -159,7 +159,7 @@ export default function ProfilePage() {
                 className="hidden"
               />
             </div>
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-2 max-sm:w-full">
               <Label htmlFor="display_name">Nome de exibição</Label>
               <Input
                 id="display_name"

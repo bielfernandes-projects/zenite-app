@@ -341,7 +341,7 @@ export default function Students() {
         </div>
       </div>
 
-      <Card className="p-5">
+      <Card className="p-5 max-sm:p-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-foreground">Filtrar alunos</h3>
           {hasActiveFilters && (
@@ -366,7 +366,7 @@ export default function Students() {
           </div>
           <div>
             <Label className="text-xs font-medium text-muted-foreground mb-2 block">Ano letivo</Label>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2.5 max-sm:space-y-0">
               {years.map((y) => (
                 <label key={y} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
@@ -380,7 +380,7 @@ export default function Students() {
           </div>
           <div>
             <Label className="text-xs font-medium text-muted-foreground mb-2 block">Série</Label>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2.5 max-sm:space-y-0">
               {grades.map((g) => (
                 <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
@@ -394,7 +394,7 @@ export default function Students() {
           </div>
           <div>
             <Label className="text-xs font-medium text-muted-foreground mb-2 block">Turno</Label>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2.5 max-sm:space-y-0">
               {shifts.map((s) => (
                 <label key={s} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
@@ -408,7 +408,7 @@ export default function Students() {
           </div>
           <div>
             <Label className="text-xs font-medium text-muted-foreground mb-2 block">Status</Label>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-2.5 max-sm:space-y-0">
               {["Ativo", "Transferido", "Desistente"].map((s) => (
                 <label key={s} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
@@ -437,9 +437,9 @@ export default function Students() {
             Erro ao carregar alunos. Tente novamente.
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/30">
+          <Table className="tabela-celular max-sm:[--margem:1rem]">
+            <TableHeader className="max-sm:block">
+              <TableRow className="bg-muted/30 max-sm:flex max-sm:justify-between max-sm:px-4 max-sm:[&>th]:flex max-sm:[&>th]:h-10 max-sm:[&>th]:items-center max-sm:[&>th]:px-0">
                 <TableHead>
                   <button onClick={() => handleSort("nome")} className="flex items-center hover:text-foreground transition-colors">
                     Nome <SortIcon column="nome" />
@@ -460,12 +460,12 @@ export default function Students() {
                     Turno <SortIcon column="turno" />
                   </button>
                 </TableHead>
-                <TableHead>Ano</TableHead>
-                <TableHead className="hidden md:table-cell">Responsável</TableHead>
-                <TableHead className="hidden lg:table-cell">Telefone Principal</TableHead>
-                <TableHead className="hidden lg:table-cell">Telefone 2</TableHead>
-                <TableHead className="hidden xl:table-cell">Telefone 3</TableHead>
-                <TableHead className="w-10"></TableHead>
+                <TableHead className="max-sm:!hidden">Ano</TableHead>
+                <TableHead className="max-sm:!hidden hidden md:table-cell">Responsável</TableHead>
+                <TableHead className="max-sm:!hidden hidden lg:table-cell">Telefone Principal</TableHead>
+                <TableHead className="max-sm:!hidden hidden lg:table-cell">Telefone 2</TableHead>
+                <TableHead className="max-sm:!hidden hidden xl:table-cell">Telefone 3</TableHead>
+                <TableHead className="w-10 max-sm:!hidden"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -474,13 +474,13 @@ export default function Students() {
                 return (
                 <TableRow 
                   key={student.id} 
-                  className="cursor-pointer hover:bg-muted/50"
+                  className="cursor-pointer hover:bg-muted/50 max-sm:!flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-1.5"
                   onClick={() => navigate(`/alunos/${student.id}`)}
                 >
-                  <TableCell className="font-semibold text-foreground">
+                  <TableCell className="celula-titulo font-semibold text-foreground max-sm:basis-full">
                     {student.nome}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="max-sm:order-last max-sm:ml-auto">
                     <Badge
                       variant="outline"
                       className={
@@ -495,8 +495,8 @@ export default function Students() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{matriculaAtiva?.serie || "Sem matrícula"}</TableCell>
-                  <TableCell className="text-muted-foreground">{matriculaAtiva?.turno || "—"}</TableCell>
-                  <TableCell className="text-muted-foreground">{matriculaAtiva?.ano_letivo || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground max-sm:!gap-1.5 max-sm:before:content-['·']">{matriculaAtiva?.turno || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground max-sm:!gap-1.5 max-sm:before:content-['·']">{matriculaAtiva?.ano_letivo || "—"}</TableCell>
                   <TableCell className="hidden md:table-cell text-muted-foreground">
                     {student.responsavelfinanceiro || student.nomedamae || "—"}
                   </TableCell>
@@ -509,7 +509,7 @@ export default function Students() {
                   <TableCell className="hidden xl:table-cell text-muted-foreground">
                     {student.telefone3 || "—"}
                   </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="celula-acoes" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Mais ações para ${student.nome}`}>

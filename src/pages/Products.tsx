@@ -105,10 +105,10 @@ export default function Products() {
             Erro ao carregar produtos. Tente novamente.
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/30">
-                <TableHead>
+          <Table className="tabela-celular max-sm:[--margem:1rem]">
+            <TableHeader className="max-sm:block">
+              <TableRow className="bg-muted/30 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:p-4 max-sm:[&>th]:h-auto max-sm:[&>th]:p-0">
+                <TableHead className="max-sm:col-span-2">
                   <div className="relative">
                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
@@ -132,8 +132,8 @@ export default function Products() {
                     </SelectContent>
                   </Select>
                 </TableHead>
-                <TableHead>Série</TableHead>
-                <TableHead>Preço</TableHead>
+                <TableHead className="max-sm:hidden">Série</TableHead>
+                <TableHead className="max-sm:hidden">Preço</TableHead>
                 <TableHead>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="h-8 text-xs rounded-md">
@@ -146,30 +146,30 @@ export default function Products() {
                     </SelectContent>
                   </Select>
                 </TableHead>
-                <TableHead className="w-10"></TableHead>
+                <TableHead className="w-10 max-sm:hidden"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((produto) => (
                 <TableRow key={produto.id}>
-                  <TableCell className="font-medium text-foreground">
+                  <TableCell className="celula-titulo font-medium text-foreground">
                     <div className="flex items-center gap-2">
-                      <Package className="h-4 w-4 text-muted-foreground" />
+                      <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
                       {produto.nome}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-rotulo="Categoria">
                     <Badge variant="secondary" className="text-xs">
                       {produto.categoria}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell data-rotulo="Série" className="text-muted-foreground">
                     {produto.serie_aplicavel || "—"}
                   </TableCell>
-                  <TableCell className="font-semibold text-foreground">
+                  <TableCell data-rotulo="Preço" className="font-semibold text-foreground">
                     {formatBRL(produto.preco)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-rotulo="Status">
                     <Badge
                       variant={produto.status === "Ativo" ? "default" : "secondary"}
                       className={
@@ -181,7 +181,7 @@ export default function Products() {
                       {produto.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="celula-acoes">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Mais ações para ${produto.nome}`}>
