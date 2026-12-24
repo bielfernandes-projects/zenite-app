@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, UserRole } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Dashboard from "./pages/Dashboard";
@@ -22,6 +22,9 @@ import AdminUsers from "./pages/AdminUsers";
 
 const queryClient = new QueryClient();
 
+/** Páginas que o professor(a) não abre. */
+const EQUIPE: UserRole[] = ["admin", "funcionario"];
+
 function AppRoutes() {
   return (
     <Routes>
@@ -33,12 +36,12 @@ function AppRoutes() {
             <AppLayout>
               <Routes>
                 <Route path="/" element={<Dashboard />} />
-                <Route path="/alunos" element={<Students />} />
-                <Route path="/alunos/:id" element={<StudentProfile />} />
+                <Route path="/alunos" element={<ProtectedRoute roles={EQUIPE}><Students /></ProtectedRoute>} />
+                <Route path="/alunos/:id" element={<ProtectedRoute roles={EQUIPE}><StudentProfile /></ProtectedRoute>} />
                 <Route path="/boletim" element={<Boletim />} />
-                <Route path="/boletim/configuracao" element={<BoletimConfig />} />
-                <Route path="/documentos" element={<Documents />} />
-                <Route path="/alunos/importar" element={<ImportStudents />} />
+                <Route path="/boletim/configuracao" element={<ProtectedRoute roles={EQUIPE}><BoletimConfig /></ProtectedRoute>} />
+                <Route path="/documentos" element={<ProtectedRoute roles={EQUIPE}><Documents /></ProtectedRoute>} />
+                <Route path="/alunos/importar" element={<ProtectedRoute roles={EQUIPE}><ImportStudents /></ProtectedRoute>} />
                 <Route path="/importar" element={<Navigate to="/alunos/importar" replace />} />
                 <Route path="/perfil" element={<Profile />} />
                 <Route path="/financeiro/mensalidades" element={<ProtectedRoute roles={["admin"]}><Mensalidades /></ProtectedRoute>} />

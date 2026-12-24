@@ -48,6 +48,13 @@ it("financeiro só aparece para admin", () => {
   for (const nome of ["Mensalidades", "Vendas", "Produtos"]) expect(screen.getByRole("link", { name: nome })).toBeInTheDocument();
 });
 
+it("professor(a) só vê Início e Boletim", () => {
+  cleanup();
+  auth.role = "professor";
+  abrir();
+  expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Início", "Boletim"]);
+});
+
 it("agrupa o menu em Início, Acadêmico, Financeiro e Direção", () => {
   cleanup();
   auth.role = "admin";

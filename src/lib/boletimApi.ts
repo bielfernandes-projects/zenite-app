@@ -5,7 +5,7 @@ import { CURRENT_YEAR } from "@/lib/constants";
 
 export interface RegrasDoAno extends RegrasBoletim { disciplinas: Disciplina[] }
 
-export type MatriculaDoBoletim = Matricula & { resultado?: Resultado | null; alunos: { nome: string } };
+export type MatriculaDoBoletim = Pick<Matricula, "id" | "aluno_id" | "ano_letivo" | "serie" | "turno" | "status"> & { resultado?: Resultado | null; alunos: { nome: string } };
 
 /** Do ano que vem até 2024: em 1º de janeiro entra o ano seguinte, e os antigos continuam na lista. */
 export const anosDoBoletim = (anoAtual: number) => Array.from({ length: anoAtual + 1 - 2024 + 1 }, (_, i) => anoAtual + 1 - i);
@@ -33,6 +33,7 @@ export function mensagemDeErro(e: unknown, padrao: string): string {
   if (codigo(e) === "23503") return "Não dá para excluir: já existem notas lançadas.";
   if (codigo(e) === "23505") return "Já existe um item com esse nome neste ano.";
   if ((e as Error | null)?.message?.includes("BOLETIM_FECHADO")) return "Este boletim está fechado. Reabra para alterar as notas.";
+  if ((e as Error | null)?.message?.includes("SEM_PERMISSAO")) return "Este aluno não está nas suas turmas. Se precisar de acesso, fale com a Direção.";
   return padrao;
 }
 
@@ -135,9 +136,11 @@ export const boletimApi = {
   },
 
   matriculas: async (ano: number) => {
-    const { data, error } = await supabase.from("matriculas").select("*, alunos!inner(nome)").eq("ano_letivo", ano);
+    const { data, error } = await supabase.rpc("matriculas_visiveis", { p_ano_letivo: ano });
     if (error) throw error;
-    return ((data || []) as unknown as MatriculaDoBoletim[]).sort((a, b) => a.alunos.nome.localeCompare(b.alunos.nome, "pt-BR"));
+    return ((data || []) as (MatriculaDoBoletim & { nome: string })[])
+      .map(({ nome, ...m }): MatriculaDoBoletim => ({ ...m, alunos: { nome } }))
+      .sort((a, b) => a.alunos.nome.localeCompare(b.alunos.nome, "pt-BR"));
   },
 
   notas: async (matriculaId: string) => {
@@ -149,14 +152,11 @@ export const boletimApi = {
     return ((data || []) as Nota[]).map((n) => ({ ...n, valor: Number(n.valor) }));
   },
 
-  /** Notas do ano inteiro, por matrícula. Vêm dentro da matrícula para não esbarrar no limite de 1000 linhas. */
+  /** Notas do ano inteiro, uma linha por matrícula para não esbarrar no limite de 1000 linhas. */
   notasDoAno: async (ano: number) => {
-    const { data, error } = await supabase
-      .from("matriculas")
-      .select("id, notas(disciplina_id, tipo, bimestre, avaliacao_id, valor)")
-      .eq("ano_letivo", ano);
+    const { data, error } = await supabase.rpc("notas_do_ano", { p_ano_letivo: ano });
     if (error) throw error;
-    return new Map(((data || []) as unknown as { id: string; notas: Nota[] }[])
+    return new Map(((data || []) as { id: string; notas: Nota[] }[])
       .map((m) => [m.id, m.notas.map((n) => ({ ...n, valor: Number(n.valor) }))]));
   },
 

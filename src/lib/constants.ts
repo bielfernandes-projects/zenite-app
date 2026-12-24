@@ -24,8 +24,8 @@ export const RACES = ["Branca", "Preta", "Parda", "Amarela", "Indígena", "Não 
 
 export const PRODUCT_CATEGORIES = ["Fardamento", "Material Didático", "Taxa"] as const;
 
-/** Nome de cada perfil na tela. No banco, a Direção continua gravada como "admin". */
-export const PERFIS = { admin: "Direção", funcionario: "Funcionário", pendente: "Aguardando liberação" } as const;
+/** Nome de cada perfil na tela. No banco, a Direção é "admin" e a Secretaria é "funcionario". */
+export const PERFIS = { admin: "Direção", funcionario: "Secretaria", professor: "Professor(a)", pendente: "Aguardando liberação" } as const;
 
 export const SCHOOL_NAME = "I. I. Tia Neuma";
 export const APP_NAME = "Zenite";

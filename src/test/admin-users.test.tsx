@@ -1,31 +1,53 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AdminUsers from "@/pages/AdminUsers";
 
-const { rpc, eq, update } = vi.hoisted(() => {
-  const eq = vi.fn(async () => ({ error: null }));
-  return { eq, update: vi.fn(() => ({ eq })), rpc: vi.fn() };
-});
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc, from: () => ({ update }) } }));
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "d" } }) }));
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
-it("a Direção vê quem está aguardando, com o e-mail, e define o perfil", async () => {
+const usuarios = [
+  { id: "n", display_name: "Nova", role: "pendente", email: "nova@escola.com", email_confirmado: false, turmas: [] },
+  { id: "p", display_name: "Paula", role: "professor", email: "paula@escola.com", email_confirmado: true, turmas: [{ serie: "3º Ano", turno: "Tarde" }, { serie: "2º Ano", turno: "Manhã" }] },
+  { id: "d", display_name: "Diretora", role: "admin", email: "dir@escola.com", email_confirmado: true, turmas: [] },
+];
+const definiu = () => rpc.mock.calls.filter(([nome]) => nome === "definir_perfil").map(([, dados]) => dados);
+const escolher = async (perfil: string) => {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Perfil de nova@escola.com" }), { key: "Enter" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: perfil }), { key: "Enter" });
+  return screen.findByRole("button", { name: "Confirmar" });
+};
+
+beforeEach(async () => {
   Element.prototype.scrollIntoView = () => {};
   Element.prototype.hasPointerCapture = () => false;
-  rpc.mockResolvedValue({ error: null, data: [
-    { id: "n", display_name: "Nova", role: "pendente", email: "nova@escola.com", email_confirmado: false },
-    { id: "d", display_name: "Diretora", role: "admin", email: "dir@escola.com", email_confirmado: true },
-  ] });
+  rpc.mockReset().mockImplementation(async (nome: string) => ({ error: null, data: nome === "listar_usuarios" ? usuarios : null }));
   render(<QueryClientProvider client={new QueryClient()}><AdminUsers /></QueryClientProvider>);
+  await screen.findByText(/nova@escola.com \(e-mail não confirmado\)/);
+});
 
-  expect(await screen.findByText(/nova@escola.com \(e-mail não confirmado\)/)).toBeInTheDocument();
-  const seletor = screen.getByRole("combobox", { name: "Perfil de nova@escola.com" });
-  expect(seletor).toHaveTextContent("Definir perfil");
-  fireEvent.keyDown(seletor, { key: "Enter" });
-  fireEvent.keyDown(await screen.findByRole("option", { name: "Funcionário" }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
-  await waitFor(() => expect(eq).toHaveBeenCalledWith("id", "n"));
-  expect(update.mock.calls[0]).toMatchObject([{ role: "funcionario" }]);
+it("a Direção vê quem está aguardando, com o e-mail, e define o perfil", async () => {
+  expect(screen.getByRole("combobox", { name: "Perfil de nova@escola.com" })).toHaveTextContent("Definir perfil");
+  fireEvent.click(await escolher("Secretaria"));
+  await waitFor(() => expect(definiu()).toEqual([{ p_usuario: "n", p_role: "funcionario", p_turmas: [] }]));
+});
+
+it("Professor(a) exige pelo menos uma turma, por série e turno", async () => {
+  const confirmar = await escolher("Professor(a)");
+  expect(confirmar).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "2º Ano · Manhã" }));
+  fireEvent.click(confirmar);
+  await waitFor(() => expect(definiu()).toEqual([{ p_usuario: "n", p_role: "professor", p_turmas: [{ serie: "2º Ano", turno: "Manhã" }] }]));
+});
+
+it("mostra as turmas de quem já é professor(a) e permite trocar", async () => {
+  expect(screen.getByText("2º Ano · Manhã, 3º Ano · Tarde")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Editar turmas de paula@escola.com" }));
+  const antiga = await screen.findByRole("checkbox", { name: "2º Ano · Manhã" });
+  expect(antiga).toBeChecked();
+  fireEvent.click(antiga);
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+  await waitFor(() => expect(definiu()).toEqual([{ p_usuario: "p", p_role: "professor", p_turmas: [{ serie: "3º Ano", turno: "Tarde" }] }]));
 });

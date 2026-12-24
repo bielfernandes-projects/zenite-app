@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Clock, Loader2, Shield, ShieldCheck, UserCog } from "lucide-react";
+import { Clock, GraduationCap, Loader2, Shield, ShieldCheck, UserCog } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,23 +22,38 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { PERFIS } from "@/lib/constants";
+import { Checkbox } from "@/components/ui/checkbox";
+import { GRADES, PERFIS, SHIFTS } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
+type NovoPerfil = "admin" | "funcionario" | "professor";
+interface Turma { serie: string; turno: string }
+
+const nomeDaTurma = (t: Turma) => `${t.serie} · ${t.turno}`;
+/** Todas as turmas da escola, na ordem das séries. */
+const TURMAS: Turma[] = GRADES.flatMap((serie) => SHIFTS.map((turno) => ({ serie, turno })));
+
+const EFEITO: Record<NovoPerfil, string> = {
+  admin: "Este usuário passará para a Direção, com acesso completo: financeiro e gestão de usuários.",
+  funcionario: "Este usuário passará para a Secretaria, sem acesso ao financeiro nem à gestão de usuários.",
+  professor: "Marque as turmas deste professor(a). Ele(a) só vê os alunos e lança as notas das turmas marcadas.",
+};
+
 interface AdminUser {
   id: string;
   display_name: string | null;
-  role: "admin" | "funcionario" | "pendente";
+  role: NovoPerfil | "pendente";
   email: string;
   email_confirmado: boolean;
+  turmas: Turma[];
 }
 
 export default function AdminUsers() {
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
-  const [pendingChange, setPendingChange] = useState<{ id: string; newRole: "admin" | "funcionario"; name: string } | null>(null);
+  const [pendingChange, setPendingChange] = useState<{ id: string; newRole: NovoPerfil; name: string; turmas: string[] } | null>(null);
 
   const { data: users, isLoading, isError } = useQuery({
     queryKey: ["admin-users"],
@@ -50,11 +65,12 @@ export default function AdminUsers() {
   });
 
   const changeRole = useMutation({
-    mutationFn: async ({ id, newRole }: { id: string; newRole: "admin" | "funcionario" }) => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ role: newRole, updated_at: new Date().toISOString() })
-        .eq("id", id);
+    mutationFn: async ({ id, newRole, turmas }: { id: string; newRole: NovoPerfil; turmas: string[] }) => {
+      const { error } = await supabase.rpc("definir_perfil", {
+        p_usuario: id,
+        p_role: newRole,
+        p_turmas: newRole === "professor" ? TURMAS.filter((t) => turmas.includes(nomeDaTurma(t))) : [],
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -62,15 +78,24 @@ export default function AdminUsers() {
       toast.success("Perfil atualizado com sucesso!");
       setPendingChange(null);
     },
-    onError: () => {
-      toast.error("Não foi possível atualizar o perfil. Tente novamente.");
-      setPendingChange(null);
-    },
+    // A janela continua aberta para não perder as turmas marcadas
+    onError: () => toast.error("Não foi possível atualizar o perfil. Tente novamente."),
   });
 
-  const handleRoleChange = (id: string, newRole: "admin" | "funcionario", name: string) => {
-    setPendingChange({ id, newRole, name });
+  const handleRoleChange = (u: AdminUser, newRole: NovoPerfil) => {
+    setPendingChange({
+      id: u.id,
+      newRole,
+      name: u.display_name ? `${u.display_name} (${u.email})` : u.email,
+      turmas: u.turmas.map(nomeDaTurma),
+    });
   };
+  const alternarTurma = (turma: string) =>
+    setPendingChange((p) => p && {
+      ...p,
+      turmas: p.turmas.includes(turma) ? p.turmas.filter((t) => t !== turma) : [...p.turmas, turma],
+    });
+  const escolhendoTurmas = pendingChange?.newRole === "professor";
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -80,7 +105,7 @@ export default function AdminUsers() {
           <h1 className="text-3xl font-bold text-foreground max-sm:text-2xl">Gerenciar Usuários</h1>
         </div>
         <p className="text-muted-foreground">
-          Defina quem é da Direção e quem é Funcionário.
+          Defina quem é da Direção, da Secretaria ou Professor(a).
         </p>
       </div>
 
@@ -131,6 +156,16 @@ export default function AdminUsers() {
                           <Clock className="h-3 w-3 mr-1" />
                           {PERFIS.pendente}
                         </Badge>
+                      ) : u.role === "professor" ? (
+                        <div className="space-y-1">
+                          <Badge variant="outline" className="bg-sky-100 text-sky-900 border-sky-200">
+                            <GraduationCap className="h-3 w-3 mr-1" />
+                            {PERFIS.professor}
+                          </Badge>
+                          <p className="text-xs text-muted-foreground">
+                            {TURMAS.map(nomeDaTurma).filter((t) => u.turmas.map(nomeDaTurma).includes(t)).join(", ") || "Nenhuma turma"}
+                          </p>
+                        </div>
                       ) : (
                         <Badge variant="secondary">
                           <Shield className="h-3 w-3 mr-1" />
@@ -139,19 +174,33 @@ export default function AdminUsers() {
                       )}
                     </TableCell>
                     <TableCell data-rotulo="Alterar perfil" className="text-right">
-                      <Select
-                        value={u.role === "pendente" ? "" : u.role}
-                        onValueChange={(v) => handleRoleChange(u.id, v as "admin" | "funcionario", u.display_name ? `${u.display_name} (${u.email})` : u.email)}
-                        disabled={u.id === currentUser?.id}
-                      >
-                        <SelectTrigger className="ml-auto w-44" aria-label={`Perfil de ${u.email}`}>
-                          <SelectValue placeholder="Definir perfil" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="funcionario">{PERFIS.funcionario}</SelectItem>
-                          <SelectItem value="admin">{PERFIS.admin}</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <div>
+                        <Select
+                          value={u.role === "pendente" ? "" : u.role}
+                          onValueChange={(v) => handleRoleChange(u, v as NovoPerfil)}
+                          disabled={u.id === currentUser?.id}
+                        >
+                          <SelectTrigger className="ml-auto w-44" aria-label={`Perfil de ${u.email}`}>
+                            <SelectValue placeholder="Definir perfil" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="funcionario">{PERFIS.funcionario}</SelectItem>
+                            <SelectItem value="professor">{PERFIS.professor}</SelectItem>
+                            <SelectItem value="admin">{PERFIS.admin}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {u.role === "professor" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="ml-auto mt-2 flex w-44"
+                            aria-label={`Editar turmas de ${u.email}`}
+                            onClick={() => handleRoleChange(u, "professor")}
+                          >
+                            Editar turmas
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -172,6 +221,10 @@ export default function AdminUsers() {
             <strong>{PERFIS.funcionario}:</strong> alunos, matrículas, boletins e documentos. Não vê o financeiro.
           </p>
           <p>
+            <strong>{PERFIS.professor}:</strong> início e boletim, só com os alunos das turmas marcadas pela Direção. Lança
+            notas, mas não registra o resultado final.
+          </p>
+          <p>
             <strong>{PERFIS.admin}:</strong> acesso completo, incluindo o financeiro e a gestão de usuários.
           </p>
           <p className="pt-2">
@@ -182,20 +235,28 @@ export default function AdminUsers() {
       </Card>
 
       <AlertDialog open={!!pendingChange} onOpenChange={(open) => !open && setPendingChange(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
-            <AlertDialogTitle>Alterar perfil de {pendingChange?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{escolhendoTurmas ? `Turmas de ${pendingChange.name}` : `Alterar perfil de ${pendingChange?.name}?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingChange?.newRole === "admin"
-                ? "Este usuário passará para a Direção, com acesso completo: financeiro e gestão de usuários."
-                : "Este usuário passará a Funcionário, sem acesso ao financeiro nem à gestão de usuários."}
+              {pendingChange && EFEITO[pendingChange.newRole]}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {escolhendoTurmas && (
+            <div className="grid grid-cols-2 gap-x-4">
+              {TURMAS.map(nomeDaTurma).map((turma) => (
+                <label key={turma} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted">
+                  <Checkbox checked={pendingChange.turmas.includes(turma)} onCheckedChange={() => alternarTurma(turma)} />
+                  {turma}
+                </label>
+              ))}
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => pendingChange && changeRole.mutate({ id: pendingChange.id, newRole: pendingChange.newRole })}
-              disabled={changeRole.isPending}
+              onClick={(e) => { e.preventDefault(); if (pendingChange) changeRole.mutate(pendingChange); }}
+              disabled={changeRole.isPending || (escolhendoTurmas && pendingChange.turmas.length === 0)}
             >
               {changeRole.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar"}
             </AlertDialogAction>

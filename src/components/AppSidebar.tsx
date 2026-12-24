@@ -26,10 +26,10 @@ interface NavItem {
 
 const inicioItems: NavItem[] = [{ title: "Início", url: "/", icon: Home }];
 
-const academicoItems: NavItem[] = [
-  { title: "Alunos", url: "/alunos", icon: Users },
+const academicoItems: (NavItem & { equipe?: boolean })[] = [
+  { title: "Alunos", url: "/alunos", icon: Users, equipe: true },
   { title: "Boletim", url: "/boletim", icon: BookOpenCheck },
-  { title: "Documentos", url: "/documentos", icon: FileText },
+  { title: "Documentos", url: "/documentos", icon: FileText, equipe: true },
 ];
 
 const financeiroItems: NavItem[] = [
@@ -85,6 +85,7 @@ function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
 export function AppSidebar() {
   const { setOpen } = useSidebar();
   const { signOut, role } = useAuth();
+  const daEquipe = role === "admin" || role === "funcionario";
   const [hovered, setHovered] = useState(false);
 
   const handleLogout = async () => {
@@ -128,7 +129,7 @@ export function AppSidebar() {
       <SidebarContent className="py-4 flex flex-col md:justify-center overflow-x-hidden">
         <NavGroup items={inicioItems} />
         <SidebarSeparator className="mx-4" />
-        <NavGroup label="Acadêmico" items={academicoItems} />
+        <NavGroup label="Acadêmico" items={academicoItems.filter((i) => daEquipe || !i.equipe)} />
         {role === "admin" && (
           <>
             <SidebarSeparator className="mx-4" />

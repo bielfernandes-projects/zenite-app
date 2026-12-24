@@ -478,6 +478,17 @@ Aplicadas em ordem, versionadas em `supabase/migrations/`:
 2. `20260714_add_role_and_security.sql` — coluna `role` em `profiles`, `is_staff()`, policies restritivas em `alunos`/`matriculas`/`produtos`/`recibos`/`templates_documentos`, endurecimento do bucket `avatars`
 3. `20260714_audit_and_rpcs.sql` — tabela `audit_log` + triggers + RPCs `dashboard_metrics`, `dashboard_por_serie`, `dashboard_genero_serie_turno`, `log_operacao`
 
+## Perfis de acesso
+
+| Na tela | No banco (`profiles.role`) | Acesso |
+|---|---|---|
+| Direção | `admin` | Tudo |
+| Secretaria | `funcionario` | Tudo, menos financeiro e usuários |
+| Professor(a) | `professor` | Início e Boletim, só das turmas (série + turno) em `professor_turmas` |
+| Aguardando liberação | `pendente` | Nada, até a Direção definir o perfil |
+
+A Direção define perfil e turmas por `definir_perfil()`. Início e Boletim leem por `matriculas_visiveis()`, `notas_do_ano()` e `dashboard_genero_serie_turno()`, que filtram por `pode_ver_turma(serie, turno)`; a nota só é gravada por `salvar_nota()`, que faz a mesma conferência. O professor(a) não tem acesso direto a `alunos` nem a `matriculas`.
+
 ## Segurança
 
 - **RLS ativa** em todas as tabelas de dados; policies `staff_*` baseadas em `is_staff()` (que checa `role in ('admin','funcionario')`)
@@ -509,7 +520,7 @@ Aplicadas em ordem, versionadas em `supabase/migrations/`:
 15. **Constantes centralizadas** — `src/lib/constants.ts` exporta `GRADES`, `SHIFTS` (Manhã/Tarde), `STATUSES`, `RACES`, `YEAR_RANGE`, `SCHOOL_NAME`, `CURRENT_YEAR`
 16. **Turno Integral removido** — escola só tem Manhã e Tarde; removido de constants, api, Dashboard, StudentForm e docxParser
 17. **Importer .docx** — botão "Baixar modelo .docx" + lista de campos reconhecidos na própria página
-18. **RBAC** — tabela `profiles` tem coluna `role` (`admin` | `funcionario`); RLS em todas as tabelas de dados checa `public.is_staff()`; rota `/admin/usuarios` protegida por `ProtectedRoute roles={['admin']}`
+18. **RBAC** — tabela `profiles` tem coluna `role` (ver "Perfis de acesso"); RLS em todas as tabelas de dados checa `public.is_staff()`; rota `/admin/usuarios` protegida por `ProtectedRoute roles={['admin']}`
 19. **Sessão em sessionStorage** — não persiste entre abas/fechamento (mitiga XSS e roubo de token)
 20. **RPCs de agregação** — `dashboard_metrics(ano)`, `dashboard_por_serie(ano)`, `dashboard_genero_serie_turno(ano)` substituem `select(*)` no Dashboard; PII não trafega para contar
 21. **Projeção em `alunosApi.list()`** — lista retorna apenas campos necessários (sem CPF, RG, NIS, CIA, endereço); apenas `get(id)` retorna tudo
