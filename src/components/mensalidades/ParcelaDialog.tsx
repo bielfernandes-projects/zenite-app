@@ -34,13 +34,13 @@ export function ParcelaDialog({ matricula, parcela: numero, onClose }: { matricu
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">{parcela.nome} de {matricula.ano_letivo} <Selo texto={parcela.situacao} /></DialogTitle>
+          <DialogTitle className="flex flex-wrap items-center gap-2">{parcela.nome} de {matricula.ano_letivo} <Selo texto={parcela.situacao} /></DialogTitle>
           <DialogDescription>{matricula.alunos.nome} · vence em {dataBR(parcela.vencimento)}</DialogDescription>
         </DialogHeader>
 
-        <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/50 p-3 text-center text-sm">
+        <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/50 p-3 text-center text-sm max-sm:gap-1 max-sm:px-1">
           {([["Valor", parcela.valor], ["Pago", parcela.pago], ["Falta", parcela.saldo]] as const).map(([rotulo, valor]) => (
-            <div key={rotulo}><dt className="text-xs text-muted-foreground">{rotulo}</dt><dd className="font-semibold tabular-nums">{reais(valor)}</dd></div>
+            <div key={rotulo}><dt className="text-xs text-muted-foreground">{rotulo}</dt><dd className="whitespace-nowrap font-semibold tabular-nums max-sm:text-[clamp(0.75rem,3.9vw,0.875rem)]">{reais(valor)}</dd></div>
           ))}
         </dl>
         {ajuste?.motivo && <p className="text-sm text-muted-foreground">Motivo do valor: {ajuste.motivo}</p>}
@@ -88,7 +88,7 @@ export function ParcelaDialog({ matricula, parcela: numero, onClose }: { matricu
         {painel === "diluir" && (
           <div className="space-y-3 rounded-lg border border-border p-3 text-sm">
             <p>A matrícula fica zerada e os {reais(parcela.valor)} são divididos entre estes meses:</p>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-1 max-sm:grid-cols-1">
               {previa.map((p) => <li key={p.nome} className="flex justify-between"><span>{p.nome}</span><span className="tabular-nums">{reais(p.valor)}</span></li>)}
             </ul>
             <div className="flex justify-end gap-2">

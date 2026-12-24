@@ -14,6 +14,8 @@ import { calcularMensalidades, dataBR, DIA_PADRAO, lerValor, PARCELAS, reais, va
 import { erroMensalidade, MatriculaFinanceira, mensalidadesApi } from "@/lib/mensalidadesApi";
 import { CURRENT_YEAR } from "@/lib/constants";
 
+const VALOR = "whitespace-nowrap tabular-nums max-sm:text-[clamp(0.75rem,3.9vw,0.875rem)] max-sm:p-0 max-sm:before:block max-sm:before:text-xs max-sm:before:font-normal max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-rotulo)]";
+
 export function FinanceiroDoAluno({ alunoId }: { alunoId: string }) {
   const [params, setParams] = useSearchParams();
   const [parcela, setParcela] = useState<number | null>(null);
@@ -36,7 +38,7 @@ export function FinanceiroDoAluno({ alunoId }: { alunoId: string }) {
         </Select>
         <Selo texto={r.situacao} />
         <Button
-          variant="outline" className="ml-auto" disabled={r.situacao === "Sem valor"}
+          variant="outline" className="ml-auto max-sm:w-full" disabled={r.situacao === "Sem valor"}
           onClick={() => abrirPDF(async () => (await import("@/lib/mensalidadesPdf")).gerarRelatorioAluno(m), m.id, "MENSALIDADES_ALUNO")}
         >
           <Printer className="mr-2 h-4 w-4" />Relatório do aluno
@@ -56,27 +58,30 @@ export function FinanceiroDoAluno({ alunoId }: { alunoId: string }) {
           <CardHeader className="border-b border-border">
             <CardTitle className="text-base font-semibold">Parcelas de {m.ano_letivo}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Recebido {reais(r.recebido)} · Em atraso {reais(r.emAtraso)} · A vencer {reais(r.aVencer)} · Total {reais(r.previsto)}
+              {/* Só quebra entre um total e outro, nunca entre o nome e o valor */}
+              {([["Recebido", r.recebido], ["Em atraso", r.emAtraso], ["A vencer", r.aVencer], ["Total", r.previsto]] as const).map(([nome, valor], i) => (
+                <span key={nome}>{i > 0 && " · "}<span className="whitespace-nowrap">{nome} {reais(valor)}</span></span>
+              ))}
             </p>
           </CardHeader>
-          <CardContent className="overflow-x-auto pt-4">
-            <Table>
-              <TableHeader>
+          <CardContent className="overflow-x-auto pt-4 max-sm:pt-0">
+            <Table className="max-sm:block">
+              <TableHeader className="max-sm:hidden">
                 <TableRow>{["Parcela", "Vencimento", "Valor", "Pago", "Falta", "Situação", "Pagamentos", ""].map((t, i) => <TableHead key={i} className="text-xs">{t}</TableHead>)}</TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-sm:block">
                 {r.parcelas.map((p) => (
-                  <TableRow key={p.parcela}>
-                    <TableCell className="font-medium">{p.nome}</TableCell>
-                    <TableCell className="tabular-nums">{dataBR(p.vencimento)}</TableCell>
-                    <TableCell className="tabular-nums">{reais(p.valor)}</TableCell>
-                    <TableCell className="tabular-nums">{reais(p.pago)}</TableCell>
-                    <TableCell className="tabular-nums">{reais(p.saldo)}</TableCell>
-                    <TableCell><Selo texto={p.situacao} /></TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                  <TableRow key={p.parcela} className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:py-3">
+                    <TableCell className="font-medium max-sm:p-0">{p.nome}</TableCell>
+                    <TableCell className="tabular-nums max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0 max-sm:pb-1 max-sm:text-xs max-sm:text-muted-foreground"><span className="sm:hidden">Vence em </span>{dataBR(p.vencimento)}</TableCell>
+                    <TableCell data-rotulo="Valor" className={VALOR}>{reais(p.valor)}</TableCell>
+                    <TableCell data-rotulo="Pago" className={VALOR}>{reais(p.pago)}</TableCell>
+                    <TableCell data-rotulo="Falta" className={VALOR}>{reais(p.saldo)}</TableCell>
+                    <TableCell className="max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0"><Selo texto={p.situacao} /></TableCell>
+                    <TableCell className="text-xs text-muted-foreground max-sm:col-span-3 max-sm:p-0 max-sm:empty:hidden">
                       {p.pagamentos.map((x) => <p key={x.id}>{dataBR(x.data_pagamento)}, {x.forma}, {reais(x.valor)}</p>)}
                     </TableCell>
-                    <TableCell className="text-right"><Button variant="outline" size="sm" aria-label={`Abrir ${p.nome}`} onClick={() => setParcela(p.parcela)}>Abrir</Button></TableCell>
+                    <TableCell className="text-right max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 max-sm:p-0"><Button variant="outline" size="sm" aria-label={`Abrir ${p.nome}`} onClick={() => setParcela(p.parcela)}>Abrir</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -122,20 +127,20 @@ function Condicoes({ m, diluida }: { m: MatriculaFinanceira; diluida: boolean })
         </p>
       </CardHeader>
       <CardContent className="pt-4">
-        <form onSubmit={enviar} className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1"><Label htmlFor="cd-valor">Mensalidade (R$)</Label><Input id="cd-valor" inputMode="decimal" autoComplete="off" className="w-32" disabled={diluida} value={valor} onChange={(e) => setValor(e.target.value)} /></div>
-          <div className="space-y-1"><Label htmlFor="cd-dia">Dia do vencimento</Label><Input id="cd-dia" type="number" min={1} max={31} className="w-32" value={dia} onChange={(e) => setDia(e.target.value)} /></div>
+        <form onSubmit={enviar} className="flex flex-wrap items-end gap-3 max-sm:grid max-sm:grid-cols-2">
+          <div className="space-y-1"><Label htmlFor="cd-valor">Mensalidade (R$)</Label><Input id="cd-valor" inputMode="decimal" autoComplete="off" className="w-32 max-sm:w-full" disabled={diluida} value={valor} onChange={(e) => setValor(e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="cd-dia">Dia do vencimento</Label><Input id="cd-dia" type="number" min={1} max={31} className="w-32 max-sm:w-full" value={dia} onChange={(e) => setDia(e.target.value)} /></div>
           <div className="space-y-1">
             <Label htmlFor="cd-mes">Primeiro mês</Label>
             <Select value={mes} onValueChange={setMes} disabled={diluida}>
-              <SelectTrigger id="cd-mes" className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="cd-mes" className="w-36 max-sm:w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{PARCELAS.slice(1).map((nome, i) => <SelectItem key={nome} value={String(i + 1)}>{nome}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           {mostrarSaida && (
-            <div className="space-y-1"><Label htmlFor="cd-saida">Data de saída</Label><Input id="cd-saida" type="date" className="w-40" value={saida} onChange={(e) => setSaida(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="cd-saida">Data de saída</Label><Input id="cd-saida" type="date" className="w-40 max-sm:w-full" value={saida} onChange={(e) => setSaida(e.target.value)} /></div>
           )}
-          <Button type="submit" disabled={gravar.isPending}>Salvar condições</Button>
+          <Button type="submit" className="max-sm:col-span-2" disabled={gravar.isPending}>Salvar condições</Button>
         </form>
         {erro && <p role="alert" className="mt-2 text-xs text-destructive">{erro}</p>}
       </CardContent>

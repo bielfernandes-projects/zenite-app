@@ -152,7 +152,7 @@ export default function Documents() {
       <h2 className="text-2xl font-semibold text-foreground">Documentos</h2>
 
       <Tabs defaultValue="generate" className="w-full">
-        <TabsList className="mb-6">
+        <TabsList className="mb-6 max-sm:grid max-sm:h-auto max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:h-full max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-1.5 max-sm:[&>button]:text-[13px]">
           <TabsTrigger value="generate">Gerar Documento</TabsTrigger>
           <TabsTrigger value="templates">Modelos de Documentos</TabsTrigger>
         </TabsList>
@@ -175,12 +175,10 @@ export default function Documents() {
                         role="combobox"
                         className="w-full justify-start font-normal rounded-lg"
                       >
-                        {selectedStudent
-                          ? selectedStudent.nome
-                          : "Buscar aluno..."}
+                        <span className="truncate">{selectedStudent ? selectedStudent.nome : "Buscar aluno..."}</span>
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-full p-0" align="start">
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                       <Command>
                         <CommandInput placeholder="Buscar aluno..." />
                         <CommandList>
@@ -280,7 +278,7 @@ export default function Documents() {
 
         <TabsContent value="templates" className="space-y-6">
           <Card className="shadow-sm rounded-xl overflow-hidden">
-            <CardHeader className="border-b border-border flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-border flex flex-row flex-wrap items-center justify-between gap-3 max-sm:space-y-0">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Tags className="h-4 w-4" />
                 Modelos de Documentos
@@ -300,8 +298,8 @@ export default function Documents() {
                   Nenhum modelo ainda. Clique em "Importar documento" e escolha um que a escola já usa.
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
+                <Table className="tabela-celular">
+                  <TableHeader className="max-sm:hidden">
                     <TableRow className="bg-muted/30">
                       <TableHead>Título</TableHead>
                       <TableHead>Título Impresso</TableHead>
@@ -313,9 +311,9 @@ export default function Documents() {
                   <TableBody>
                     {templates.map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="font-medium">{t.titulo}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{t.titulo_impresso || "—"}</TableCell>
-                        <TableCell>
+                        <TableCell className="celula-titulo font-medium">{t.titulo}</TableCell>
+                        <TableCell data-rotulo="Título impresso" className="text-muted-foreground text-sm">{t.titulo_impresso || "—"}</TableCell>
+                        <TableCell data-rotulo="Status">
                           <Badge
                             variant="outline"
                             className={
@@ -330,7 +328,7 @@ export default function Documents() {
                         <TableCell className="hidden md:table-cell text-muted-foreground text-sm max-w-xs truncate">
                           {t.conteudo.replace(/<\/?\w+>/g, "").replace(/\{\{\s*(\w+)\s*\}\}/g, (tag, id) => `[${campo(id)?.label ?? tag}]`)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="celula-acoes">
                           <div className="flex items-center gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ${t.titulo}`} onClick={() => abrirModelo(t)}>
                               <Pencil className="h-4 w-4" />

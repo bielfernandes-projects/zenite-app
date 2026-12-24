@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { hojeISO } from "@/lib/mensalidades";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
@@ -244,7 +245,7 @@ export default function Sales() {
       const a = document.createElement("a");
       a.href = url;
 
-      const dataStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const dataStr = hojeISO().replace(/-/g, "");
       const nomeArquivo = `Recibo_${selectedStudent.nome.replace(/\s+/g, "_")}_${dataStr}.pdf`;
       a.download = nomeArquivo;
 
@@ -293,12 +294,14 @@ export default function Sales() {
                     className="w-full justify-start font-normal rounded-lg h-10"
                   >
                     <Search className="h-4 w-4 mr-2 text-muted-foreground" />
-                    {selectedStudent
-                      ? `${selectedStudent.nome} - ${serieDoAluno || selectedStudent.serie}`
-                      : "Buscar aluno..."}
+                    <span className="truncate">
+                      {selectedStudent
+                        ? `${selectedStudent.nome} - ${serieDoAluno || selectedStudent.serie}`
+                        : "Buscar aluno..."}
+                    </span>
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[450px] p-0" align="start">
+                <PopoverContent className="w-[min(450px,90vw)] p-0" align="start">
                   <Command>
                     <CommandInput placeholder="Buscar aluno por nome..." />
                     <CommandList>
@@ -328,12 +331,12 @@ export default function Sales() {
                 </PopoverContent>
               </Popover>
               {selectedStudent && (
-                <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-                  <Badge variant="secondary" className="text-xs">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <Badge variant="secondary" className="whitespace-nowrap text-xs">
                     {serieDoAluno || selectedStudent.serie}
                   </Badge>
                   <span>{turnoDoAluno || selectedStudent.turno}</span>
-                  <span className="text-xs text-muted-foreground/60">•</span>
+                  <span className="text-xs text-muted-foreground/60 max-sm:hidden">•</span>
                   <span className="text-xs">
                     Resp.: {selectedStudent.responsavelfinanceiro || "—"}
                   </span>
@@ -355,7 +358,7 @@ export default function Sales() {
                   Selecione um aluno para ver os produtos disponíveis.
                 </div>
               ) : (
-                <ScrollArea className="h-[380px] pr-4">
+                <ScrollArea className="h-[380px] pr-4 max-sm:pr-3 [&>[data-radix-scroll-area-viewport]>div]:!block">
                   <div className="space-y-2">
                     {produtosVisiveis.map((produto) => {
                       const qtd = quantities[produto.id] || 0;
@@ -364,15 +367,15 @@ export default function Sales() {
                       return (
                         <div
                           key={produto.id}
-                          className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                          className={`flex items-center gap-3 p-3 rounded-lg border max-sm:flex-wrap max-sm:border-border transition-colors ${
                             temNoCarrinho
                               ? "border-emerald-300 bg-emerald-50/50"
                               : "border-transparent hover:bg-muted/30"
                           }`}
                         >
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm text-foreground truncate">
+                          <div className="flex-1 min-w-0 max-sm:basis-full">
+                            <div className="flex items-center gap-2 max-sm:flex-wrap">
+                              <span className="font-medium text-sm text-foreground sm:truncate">
                                 {produto.nome}
                               </span>
                               <Badge
@@ -391,7 +394,7 @@ export default function Sales() {
                             </span>
                           </div>
 
-                          <div className="text-right mr-2">
+                          <div className="mr-2 text-right max-sm:mr-auto">
                             <span className="font-semibold text-sm text-foreground">
                               {formatBRL(produto.preco)}
                             </span>
@@ -448,19 +451,19 @@ export default function Sales() {
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/30">
-                        <TableHead className="text-xs">Item</TableHead>
-                        <TableHead className="text-xs text-right">Qtd</TableHead>
-                        <TableHead className="text-xs text-right">Subtotal</TableHead>
+                        <TableHead className="max-sm:px-2 text-xs">Item</TableHead>
+                        <TableHead className="max-sm:px-2 text-xs text-right">Qtd</TableHead>
+                        <TableHead className="max-sm:px-2 text-xs text-right">Subtotal</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {itensComprados.map((item) => (
                         <TableRow key={item.id_produto}>
-                          <TableCell className="text-sm py-2">{item.nome}</TableCell>
-                          <TableCell className="text-sm text-right py-2">
+                          <TableCell className="text-sm py-2 max-sm:px-2">{item.nome}</TableCell>
+                          <TableCell className="text-sm text-right py-2 max-sm:px-2">
                             {item.quantidade}
                           </TableCell>
-                          <TableCell className="text-sm text-right font-medium py-2">
+                          <TableCell className="whitespace-nowrap text-sm text-right font-medium py-2 max-sm:px-2">
                             {formatBRL(item.subtotal)}
                           </TableCell>
                         </TableRow>
@@ -480,7 +483,7 @@ export default function Sales() {
               </div>
 
               <Button
-                className="w-full mt-6"
+                className="w-full mt-6 max-sm:px-3"
                 size="lg"
                 onClick={handleFinalizarVenda}
                 disabled={loading || total <= 0 || !selectedStudent}

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { hojeISO } from "@/lib/mensalidades";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { alunosApi, matriculasApi, getMatriculaAtiva, ultimaMatricula, Aluno, Matricula } from "@/lib/api";
@@ -135,7 +136,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         turno: data.turno,
         status: saiu ? data.status! : "Ativo",
         ...(saiu && { data_saida }),
-        data_matricula: data.datadamatricula || new Date().toISOString().split("T")[0],
+        data_matricula: data.datadamatricula || hojeISO(),
       });
       return aluno;
     },
@@ -173,7 +174,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       serie,
       turno,
       status: "Ativo",
-      data_matricula: dataAlterada ? data.datadamatricula : new Date().toISOString().split("T")[0],
+      data_matricula: dataAlterada ? data.datadamatricula : hojeISO(),
     });
   };
 
@@ -237,7 +238,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       telefone_principal: 1,
       possuiirmao: false,
       bolsista_integral: false,
-      datadamatricula: new Date().toISOString().split("T")[0],
+      datadamatricula: hojeISO(),
     },
   });
 
@@ -277,7 +278,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         status: student.status,
         data_saida: ultimaMatricula(student)?.data_saida ?? "",
         anodamatricula: student.anodamatricula,
-        datadamatricula: student.datadamatricula || new Date().toISOString().split("T")[0],
+        datadamatricula: student.datadamatricula || hojeISO(),
         datanascimento: student.datanascimento,
         naturalidade: student.naturalidade,
         cidade: student.cidade,
@@ -325,7 +326,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
       });
     } else {
       reset({
-        datadamatricula: new Date().toISOString().split("T")[0],
+        datadamatricula: hojeISO(),
         serie: "",
         turno: "Manhã",
         genero: "",
@@ -420,7 +421,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+      <SheetContent className="w-full overflow-y-auto max-sm:px-4 sm:max-w-2xl">
         <SheetHeader>
           <SheetTitle className="text-foreground">
             {isEditing ? "Editar Aluno" : "Novo Aluno"}
@@ -436,8 +437,8 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
         ) : (
         <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="mt-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="dados">Dados Pessoais</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 max-sm:[&>button]:px-1 max-sm:[&>button]:text-[13px]">
+              <TabsTrigger value="dados">Dados<span className="max-sm:sr-only">&nbsp;Pessoais</span></TabsTrigger>
               <TabsTrigger value="filiacao">Filiação</TabsTrigger>
               <TabsTrigger value="contato">Contato</TabsTrigger>
               <TabsTrigger value="documentos">Docs</TabsTrigger>
@@ -450,7 +451,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                 <Input id="nome" {...register("nome")} className={getFieldClass("nome")} />
                 {errors.nome && <p className="text-xs text-destructive mt-1">{errors.nome.message}</p>}
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <div>
                   <Label>Série *</Label>
                   <Select value={serieVal} onValueChange={(v) => setValue("serie", v)}>
@@ -474,7 +475,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <Input id="ano_letivo" type="number" {...register("ano_letivo")} className={fieldClass} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label>Gênero</Label>
                   <Select value={generoVal} onValueChange={(v) => setValue("genero", v)}>
@@ -505,7 +506,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <p className="text-xs text-muted-foreground mt-1">As mensalidades que vencem desse dia em diante deixam de ser cobradas.</p>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="datanascimento">Data de Nascimento *</Label>
                   <Input id="datanascimento" type="date" {...register("datanascimento")} className={getFieldClass("datanascimento")} />
@@ -516,7 +517,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <Input id="naturalidade" {...register("naturalidade")} className={fieldClass} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
                 {/* Financeiro é só de admin; ao salvar, os valores que já existem são mantidos */}
                 {isAdmin && (
                   <>
@@ -551,7 +552,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   </div>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="datadamatricula">Data da 1ª Matrícula *</Label>
                   <Input id="datadamatricula" type="date" {...register("datadamatricula")} className={getFieldClass("datadamatricula")} />
@@ -562,7 +563,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
 
             {/* Filiação */}
             <TabsContent value="filiacao" className="space-y-4 mt-4">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-2 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="nomedamae">Nome da Mãe</Label>
                   <Input id="nomedamae" {...register("nomedamae")} className={fieldClass} />
@@ -586,7 +587,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-2 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="nomedopai">Nome do Pai</Label>
                   <Input id="nomedopai" {...register("nomedopai")} className={fieldClass} />
@@ -613,7 +614,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
               <div className="border-t pt-4 mt-4">
                 <Label className="text-base font-medium">Responsável Financeiro</Label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="responsavelfinanceiro">Nome *</Label>
                   <Input id="responsavelfinanceiro" {...register("responsavelfinanceiro")} className={getFieldClass("responsavelfinanceiro")} />
@@ -630,7 +631,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   {errors.cpfrespfin && <p className="text-xs text-destructive mt-1">{errors.cpfrespfin.message}</p>}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="rgrespfin">RG</Label>
                   <Input
@@ -668,9 +669,9 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
 
             {/* Contato */}
             <TabsContent value="contato" className="space-y-4 mt-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 max-sm:gap-1 max-sm:[&>label]:whitespace-nowrap">
                     <Label htmlFor="telefone1">Telefone 1 *</Label>
                     <button
                       type="button"
@@ -699,9 +700,9 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   {errors.nometelefone1 && <p className="text-xs text-destructive mt-1">{errors.nometelefone1.message}</p>}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 max-sm:gap-1 max-sm:[&>label]:whitespace-nowrap">
                     <Label htmlFor="telefone2">Telefone 2</Label>
                     <button
                       type="button"
@@ -728,9 +729,9 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <Input id="nometelefone2" placeholder="João (Pai)" {...register("nometelefone2")} className={fieldClass} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 max-sm:gap-1 max-sm:[&>label]:whitespace-nowrap">
                     <Label htmlFor="telefone3">Telefone 3</Label>
                     <button
                       type="button"
@@ -760,7 +761,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
               <div className="border-t pt-4 mt-4">
                 <Label className="text-base font-medium">Endereço *</Label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="cep">CEP *</Label>
                   <Input
@@ -783,7 +784,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                 <Input id="logradouro" {...register("logradouro")} className={getFieldClass("logradouro")} />
                 {errors.logradouro && <p className="text-xs text-destructive mt-1">{errors.logradouro.message}</p>}
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="numero">Número *</Label>
                   <Input id="numero" {...register("numero")} className={getFieldClass("numero")} />
@@ -794,7 +795,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   <Input id="complemento" {...register("complemento")} className={fieldClass} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="cidadetelefone">Cidade *</Label>
                   <Input id="cidadetelefone" {...register("cidadetelefone")} className={getFieldClass("cidadetelefone")} />
@@ -811,7 +812,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
             {/* Documentos */}
             <TabsContent value="documentos" className="space-y-4 mt-4">
               <Label className="text-base font-medium">Outros dados do aluno(a)</Label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="rg">RG</Label>
                   <Input
@@ -831,7 +832,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3">
                 <div>
                   <Label htmlFor="nis">NIS</Label>
                   <Input id="nis" {...register("nis")} className={fieldClass} />
@@ -848,7 +849,7 @@ export function StudentForm({ open, onOpenChange, student: selectedStudent, onSa
                 <Label htmlFor="nomedocartorio">Nome do Cartório</Label>
                 <Input id="nomedocartorio" {...register("nomedocartorio")} className={fieldClass} />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 max-[350px]:grid-cols-1 max-[350px]:[&>*]:!col-span-1 gap-3 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="numerodotermo">Nº Termo</Label>
                   <Input id="numerodotermo" {...register("numerodotermo")} className={fieldClass} />

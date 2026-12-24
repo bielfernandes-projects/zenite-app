@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { hojeISO } from "@/lib/mensalidades";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCurrentEnrollment, parseDocxFiles, ParsedStudent } from "@/lib/docxParser";
@@ -157,7 +158,7 @@ export default function ImportStudents() {
     mutationFn: async (toImport: ParsedStudent[]) => {
       let imported = 0;
       const errors: string[] = [];
-      const now = new Date().toISOString().split("T")[0];
+      const now = hojeISO();
       const currentYear = new Date().getFullYear();
 
       for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
@@ -325,7 +326,7 @@ export default function ImportStudents() {
       {students.length > 0 && (
         <Card>
           <div className="p-4 border-b">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">
                   Alunos encontrados
@@ -362,8 +363,8 @@ export default function ImportStudents() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
+            <Table className="tabela-celular max-sm:[--margem:1rem]">
+              <TableHeader className="max-sm:hidden">
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>Nascimento</TableHead>
@@ -378,13 +379,13 @@ export default function ImportStudents() {
               <TableBody>
                 {students.map((s, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="font-medium max-w-[200px] truncate">
+                    <TableCell className="celula-titulo font-medium max-w-[200px] truncate">
                       {s.nome}
                     </TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">
+                    <TableCell data-rotulo="Nascimento" className="text-sm whitespace-nowrap">
                       {s.datanascimento || "-"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-rotulo="Série">
                       {getCurrentEnrollment(s) ? (
                         <Badge variant="secondary">
                           {getCurrentEnrollment(s)?.serie}
@@ -393,19 +394,19 @@ export default function ImportStudents() {
                         <span className="text-muted-foreground text-sm">-</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell data-rotulo="Turno" className="text-sm">
                       {getCurrentEnrollment(s)?.turno || "-"}
                     </TableCell>
-                    <TableCell className="text-sm max-w-[150px] truncate">
+                    <TableCell data-rotulo="Pai" className="text-sm max-w-[150px] truncate">
                       {s.nomedopai || "-"}
                     </TableCell>
-                    <TableCell className="text-sm max-w-[150px] truncate">
+                    <TableCell data-rotulo="Mãe" className="text-sm max-w-[150px] truncate">
                       {s.nomedamae || "-"}
                     </TableCell>
-                    <TableCell className="text-sm max-w-[150px] truncate">
+                    <TableCell data-rotulo="Responsável" className="text-sm max-w-[150px] truncate">
                       {s.responsavelfinanceiro || "-"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="celula-acoes">
                       <div className="flex gap-1">
                         <Button
                           variant="ghost"
