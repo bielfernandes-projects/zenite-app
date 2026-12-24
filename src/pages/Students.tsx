@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, Plus, MoreHorizontal, Pencil, Trash2, Loader2, FileDown, List, X, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { MENSAGEM_TEM_PAGAMENTO, temPagamento } from "@/lib/mensalidadesApi";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -112,8 +113,8 @@ export default function Students() {
       queryClient.invalidateQueries({ queryKey: ["alunos"] });
       toast.success("Aluno removido com sucesso!");
     },
-    onError: () => {
-      toast.error("Não foi possível excluir o aluno. Tente novamente em alguns instantes.");
+    onError: (e) => {
+      toast.error(temPagamento(e) ? MENSAGEM_TEM_PAGAMENTO : "Não foi possível excluir o aluno. Tente novamente em alguns instantes.");
     },
   });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog, ClipboardList, LucideIcon } from "lucide-react";
+import { Home, Users, FileText, Upload, LogOut, Package, ShoppingCart, UserCog, ClipboardList, Wallet, LucideIcon } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +33,7 @@ const items: NavItem[] = [
 ];
 
 const financeiroItems: NavItem[] = [
+  { title: "Mensalidades", url: "/financeiro/mensalidades", icon: Wallet },
   { title: "Vendas", url: "/financeiro/vendas", icon: ShoppingCart },
   { title: "Produtos", url: "/financeiro/produtos", icon: Package },
 ];

@@ -1,6 +1,6 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Edit, Trash2, MapPin, CalendarIcon, User, Contact, Loader2, GraduationCap, Phone, Plus, BookOpen, Printer } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, MapPin, CalendarIcon, User, Contact, Loader2, GraduationCap, Phone, Plus, BookOpen, Printer, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +63,8 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { FinanceiroDoAluno } from "@/components/mensalidades/FinanceiroDoAluno";
+import { MENSAGEM_TEM_PAGAMENTO, temPagamento } from "@/lib/mensalidadesApi";
 import { GRADES, SHIFTS } from "@/lib/constants";
 
 const grades = GRADES;
@@ -89,7 +91,7 @@ export default function StudentProfile() {
   const [deletingMatriculaId, setDeletingMatriculaId] = useState<string | null>(null);
   const [deletingAluno, setDeletingAluno] = useState(false);
   const [printingFicha, setPrintingFicha] = useState(false);
-  const [tabValue, setTabValue] = useState("personal");
+  const [tabValue, setTabValue] = useState(useSearchParams()[0].get("aba") === "financeiro" ? "financeiro" : "personal");
 
   const { data: student, isLoading, error } = useQuery({
     queryKey: ["aluno", id],
@@ -110,8 +112,8 @@ export default function StudentProfile() {
       toast.success("Aluno excluído com sucesso!");
       navigate(-1);
     },
-    onError: () => {
-      toast.error("Não foi possível excluir o aluno. Tente novamente em alguns instantes.");
+    onError: (e) => {
+      toast.error(temPagamento(e) ? MENSAGEM_TEM_PAGAMENTO : "Não foi possível excluir o aluno. Tente novamente em alguns instantes.");
     },
   });
 
@@ -168,8 +170,8 @@ export default function StudentProfile() {
       toast.success("Matrícula excluída com sucesso!");
       setDeletingMatriculaId(null);
     },
-    onError: () => {
-      toast.error("Não foi possível excluir a matrícula. Tente novamente em alguns instantes.");
+    onError: (e) => {
+      toast.error(temPagamento(e) ? MENSAGEM_TEM_PAGAMENTO : "Não foi possível excluir a matrícula. Tente novamente em alguns instantes.");
     },
   });
 
@@ -341,6 +343,10 @@ export default function StudentProfile() {
           <TabsTrigger value="history" className="flex items-center gap-2">
             <BookOpen className="h-4 w-4" />
             Histórico de Matrícula
+          </TabsTrigger>
+          <TabsTrigger value="financeiro" className="flex items-center gap-2">
+            <Wallet className="h-4 w-4" />
+            Financeiro
           </TabsTrigger>
         </TabsList>
 
@@ -535,6 +541,10 @@ export default function StudentProfile() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="financeiro">
+          <FinanceiroDoAluno alunoId={student.id} />
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
