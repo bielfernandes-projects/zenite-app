@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { PERFIS } from "@/lib/constants";
@@ -18,7 +18,8 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-async function fetchRole(userId: string): Promise<UserRole> {
+/** undefined = não deu para consultar. Conta sem perfil nenhum é tratada como pendente. */
+async function fetchRole(userId: string): Promise<UserRole | undefined> {
   const { data, error } = await supabase
     .from("profiles")
     .select("role")
@@ -26,9 +27,9 @@ async function fetchRole(userId: string): Promise<UserRole> {
     .maybeSingle();
   if (error) {
     if (import.meta.env.DEV) console.error("Erro ao buscar role:", error);
-    return null;
+    return undefined;
   }
-  return (data?.role as UserRole) ?? null;
+  return (data?.role as UserRole) ?? "pendente";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<UserRole>(null);
   const [loading, setLoading] = useState(true);
+  const contaAtual = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (import.meta.env.DEV) console.warn("AuthProvider: safety timeout reached, forcing loading=false");
         setLoading(false);
       }
-    }, 3000);
+    }, 10000);
+
+    const aplicar = async (session: Session | null) => {
+      const id = session?.user?.id ?? null;
+      if (id !== contaAtual.current) {
+        // Outra conta: nada aparece até saber o perfil dela
+        contaAtual.current = id;
+        setRole(null);
+        setLoading(!!id);
+      }
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (!id) return;
+      const r = await fetchRole(id);
+      if (cancelled || contaAtual.current !== id) return;
+      // Internet oscilou: mantém o perfil já conhecido. Quem decide os dados é o banco.
+      if (r !== undefined) setRole(r);
+      setLoading(false);
+    };
 
     let subscription: { unsubscribe: () => void } | null = null;
 
@@ -53,13 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (cancelled) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          const r = await fetchRole(session.user.id);
-          if (cancelled) return;
-          setRole(r);
-        }
+        await aplicar(session);
       } catch (e) {
         if (import.meta.env.DEV) console.error("AuthProvider.getSession error:", e);
       } finally {
@@ -73,15 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { data: { subscription: sub } } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (cancelled) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          const r = await fetchRole(session.user.id);
-          if (cancelled) return;
-          setRole(r);
-        } else {
-          setRole(null);
-        }
+        await aplicar(session);
       });
       subscription = sub;
     })();
