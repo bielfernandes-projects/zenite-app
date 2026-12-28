@@ -28,7 +28,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-type NovoPerfil = "admin" | "funcionario" | "professor";
+type NovoPerfil = "admin" | "funcionario" | "professor" | "pendente";
 interface Turma { serie: string; turno: string }
 
 const nomeDaTurma = (t: Turma) => `${t.serie} · ${t.turno}`;
@@ -39,14 +39,14 @@ const EFEITO: Record<NovoPerfil, string> = {
   admin: "Este usuário passará para a Direção, com acesso completo: financeiro e gestão de usuários.",
   funcionario: "Este usuário passará para a Secretaria, sem acesso ao financeiro nem à gestão de usuários.",
   professor: "Marque as turmas deste professor(a). Ele(a) só vê os alunos e lança as notas das turmas marcadas.",
+  pendente: "Este usuário deixa de ver qualquer dado do sistema até a Direção definir um perfil de novo.",
 };
 
 interface AdminUser {
   id: string;
   display_name: string | null;
-  role: NovoPerfil | "pendente";
+  role: NovoPerfil;
   email: string;
-  email_confirmado: boolean;
   turmas: Turma[];
 }
 
@@ -138,7 +138,7 @@ export default function AdminUsers() {
                       <div className="flex flex-col">
                         <span>{u.display_name || "(sem nome)"}</span>
                         <span className="text-xs text-muted-foreground">
-                          {u.email}{!u.email_confirmado && " (e-mail não confirmado)"}
+                          {u.email}
                         </span>
                         {u.id === currentUser?.id && (
                           <span className="text-xs text-muted-foreground">você</span>
@@ -187,6 +187,7 @@ export default function AdminUsers() {
                             <SelectItem value="funcionario">{PERFIS.funcionario}</SelectItem>
                             <SelectItem value="professor">{PERFIS.professor}</SelectItem>
                             <SelectItem value="admin">{PERFIS.admin}</SelectItem>
+                            {u.role !== "pendente" && <SelectItem value="pendente">Tirar o acesso</SelectItem>}
                           </SelectContent>
                         </Select>
                         {u.role === "professor" && (
@@ -229,7 +230,8 @@ export default function AdminUsers() {
           </p>
           <p className="pt-2">
             <strong>{PERFIS.pendente}:</strong> toda conta nova começa assim e não vê nada do sistema até a Direção
-            definir o perfil aqui. Confira o e-mail antes de liberar, porque o nome é escolhido por quem cria a conta.
+            definir o perfil aqui. O sistema não confere o nome nem o e-mail de quem cria a conta: antes de liberar,
+            confirme com a própria pessoa que foi ela.
           </p>
         </CardContent>
       </Card>
@@ -237,7 +239,7 @@ export default function AdminUsers() {
       <AlertDialog open={!!pendingChange} onOpenChange={(open) => !open && setPendingChange(null)}>
         <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
-            <AlertDialogTitle>{escolhendoTurmas ? `Turmas de ${pendingChange.name}` : `Alterar perfil de ${pendingChange?.name}?`}</AlertDialogTitle>
+            <AlertDialogTitle>{escolhendoTurmas ? `Turmas de ${pendingChange.name}` : pendingChange?.newRole === "pendente" ? `Tirar o acesso de ${pendingChange.name}?` : `Alterar perfil de ${pendingChange?.name}?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingChange && EFEITO[pendingChange.newRole]}
             </AlertDialogDescription>

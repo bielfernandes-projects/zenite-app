@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
-const auth = vi.hoisted(() => ({ user: { id: "u", email: "nova@escola.com" }, role: "funcionario", loading: false, signOut: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { id: "u", email: "nova@escola.com" }, role: "funcionario" as string | null, loading: false, signOut: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth, AuthProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/components/AppLayout", () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => children }));
@@ -47,3 +47,14 @@ it.each([
   expect(!!screen.queryByText(/^página /)).toBe(entra);
   expect(!!screen.queryByText("Acesso negado")).toBe(!entra);
 });
+
+const ROTAS = ["/", "/alunos", "/alunos/1", "/alunos/importar", "/boletim", "/boletim/configuracao", "/documentos", "/perfil", "/financeiro/mensalidades", "/financeiro/vendas", "/financeiro/produtos", "/admin/usuarios"];
+it.each(ROTAS.flatMap((rota) => [[rota, "pendente", "Conta aguardando liberação"], [rota, null, "Não foi possível confirmar o seu acesso"]] as const))(
+  "endereço direto %s com perfil %s não abre página nenhuma", async (endereco, role, aviso) => {
+    auth.role = role;
+    window.history.pushState({}, "", endereco);
+    const { default: App } = await import("@/App");
+    render(<App />);
+    expect(screen.queryByText(/^página /)).toBeNull();
+    expect(screen.getByText(aviso)).toBeInTheDocument();
+  });

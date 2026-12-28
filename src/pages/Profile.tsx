@@ -65,7 +65,7 @@ export default function ProfilePage() {
       setNewPassword("");
       setConfirmPassword("");
     },
-    onError: () => toast.error("Não foi possível alterar a senha. Verifique se tem pelo menos 6 caracteres."),
+    onError: () => toast.error("Não foi possível alterar a senha. Verifique se tem pelo menos 8 caracteres."),
   });
 
   const handleSaveProfile = () => {
@@ -81,8 +81,8 @@ export default function ProfilePage() {
   };
 
   const handleChangePassword = () => {
-    if (newPassword.length < 6) {
-      toast.error("A senha deve ter pelo menos 6 caracteres.");
+    if (newPassword.length < 8) {
+      toast.error("A senha deve ter pelo menos 8 caracteres.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -95,8 +95,8 @@ export default function ProfilePage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Selecione um arquivo de imagem.");
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error("Selecione uma imagem JPG, PNG, WEBP ou GIF de até 5 MB.");
       return;
     }
     setSelectedFile(file);
@@ -154,7 +154,7 @@ export default function ProfilePage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -186,7 +186,7 @@ export default function ProfilePage() {
             <Lock className="h-4 w-4" />
             Alterar Senha
           </CardTitle>
-          <CardDescription>Use uma senha segura com pelo menos 6 caracteres.</CardDescription>
+          <CardDescription>Use uma senha segura com pelo menos 8 caracteres.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -196,7 +196,7 @@ export default function ProfilePage() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
             />
           </div>
           <div className="space-y-2">
